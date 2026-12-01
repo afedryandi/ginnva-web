@@ -87,9 +87,9 @@ export default function Calculator() {
   });
   const [diskon, setDiskon] = useState(0);
 
-  // Data invoice (diisi sales sebelum mencetak). Nomor dan tanggal dibuat saat tombol Cetak ditekan.
-  const [pelanggan, setPelanggan] = useState({ nama: '', telepon: '', plat: '', catatan: '' });
-  const [invoiceMeta, setInvoiceMeta] = useState<{ nomor: string; tanggal: string } | null>(null);
+  // Invoice draf di admin panel dari isian ini (nama pelanggan dan plat dilengkapi staf di panel).
+  const [sendingInvoice, setSendingInvoice] = useState(false);
+  const [invoiceResult, setInvoiceResult] = useState<{ nomor: string; total: number } | null>(null);
   const [invoiceError, setInvoiceError] = useState<string | null>(null);
 
   // ---- Restore sesi dari localStorage (tahan reload, tetap ikut expiry 8 jam sisi server) ----
@@ -309,46 +309,41 @@ export default function Calculator() {
     setCarSqm(null);
     setProduk({ depan: '', samping: '', belakang: '', sunroof: '' });
     setDiskon(0);
-    setPelanggan({ nama: '', telepon: '', plat: '', catatan: '' });
-    setInvoiceMeta(null);
+    setInvoiceResult(null);
     setInvoiceError(null);
   };
 
-  // Baris invoice: satu per posisi kaca yang sudah dipilih produknya.
-  const invoiceLines = (Object.keys(PRODUCT_OPTIONS) as Posisi[])
-    .filter((posisi) => hargaPerPosisi[posisi] > 0)
-    .map((posisi) => ({
-      posisi,
-      produk: produk[posisi],
-      sqm: sqmFor(posisi),
-      hargaPerSqm: hargaMap[produk[posisi]] || 0,
-      jumlah: hargaPerPosisi[posisi],
-    }));
+  // Kirim pilihan ke server: luas dan harga dihitung ulang di sana, lalu invoice draf muncul di menu Invoice admin panel.
+  const handleSendInvoice = async () => {
+    if (!token || sendingInvoice) return;
 
-  const handlePrintInvoice = () => {
-    if (invoiceLines.length === 0) {
+    if (subtotal <= 0) {
       setInvoiceError('Pilih mobil dan produk dulu sampai harga muncul.');
       return;
     }
 
-    if (!pelanggan.nama.trim()) {
-      setInvoiceError('Isi nama pelanggan dulu.');
-      return;
-    }
-
+    setSendingInvoice(true);
     setInvoiceError(null);
+    setInvoiceResult(null);
 
-    const now = new Date();
-    const pad = (n: number) => String(n).padStart(2, '0');
+    try {
+      const res = await apiFetch<{ invoice_number: string; total: number }>('/invoice', token, {
+        method: 'POST',
+        body: JSON.stringify({ brand: merek, tipe, produk, diskon }),
+      });
+      setInvoiceResult({ nomor: res.invoice_number, total: res.total });
+    } catch (err) {
+      const e = err as Error & { status?: number };
 
-    // Nomor ini penanda cetakan (tanggal dan jam), bukan nomor urut resmi yang tercatat di sistem.
-    setInvoiceMeta({
-      nomor: `INV-KF-${String(now.getFullYear()).slice(2)}${pad(now.getMonth() + 1)}${pad(now.getDate())}-${pad(now.getHours())}${pad(now.getMinutes())}`,
-      tanggal: now.toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' }),
-    });
-
-    // Beri waktu React menggambar lembar invoice sebelum dialog cetak dibuka.
-    window.setTimeout(() => window.print(), 150);
+      if (e.status === 401) {
+        handleLogout();
+        setAuthError('Sesi Anda sudah berakhir, silakan login ulang.');
+      } else {
+        setInvoiceError(e.message);
+      }
+    } finally {
+      setSendingInvoice(false);
+    }
   };
 
   // ---- Belum siap cek sesi (hindari flash tombol login) ----
@@ -393,23 +388,7 @@ export default function Calculator() {
   }
 
   return (
-    <Shell
-      printArea={
-        invoiceMeta ? (
-          <InvoiceSheet
-            meta={invoiceMeta}
-            pelanggan={pelanggan}
-            merek={merek}
-            tipe={tipe}
-            lines={invoiceLines}
-            subtotal={subtotal}
-            diskon={diskon}
-            diskonRupiah={diskonRupiah}
-            total={total}
-          />
-        ) : null
-      }
-    >
+    <Shell>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
         <h1 style={styles.h1}>PRICE LIST KACA FILM</h1>
         <button onClick={handleLogout} style={styles.linkButton}>Keluar</button>
@@ -469,8 +448,9 @@ export default function Calculator() {
             min={0}
             max={100}
             style={styles.select}
-            value={diskon}
-            onChange={(e) => setDiskon(Number(e.target.value) || 0)}
+            placeholder="0"
+            value={diskon === 0 ? '' : diskon}
+            onChange={(e) => setDiskon(Math.min(100, Math.max(0, Number(e.target.value) || 0)))}
           />
 
           <div style={styles.summary}>
@@ -480,45 +460,17 @@ export default function Calculator() {
           </div>
 
           <div style={styles.invoiceBox}>
-            <h2 style={styles.h2}>Invoice</h2>
-
-            <label style={styles.label}>Nama Pelanggan</label>
-            <input
-              type="text"
-              style={{ ...styles.select, fontSize: 16 }}
-              value={pelanggan.nama}
-              onChange={(e) => setPelanggan((prev) => ({ ...prev, nama: e.target.value }))}
-            />
-
-            <label style={styles.label}>No. HP (opsional)</label>
-            <input
-              type="tel"
-              inputMode="tel"
-              style={{ ...styles.select, fontSize: 16 }}
-              value={pelanggan.telepon}
-              onChange={(e) => setPelanggan((prev) => ({ ...prev, telepon: e.target.value }))}
-            />
-
-            <label style={styles.label}>Plat Nomor (opsional)</label>
-            <input
-              type="text"
-              autoCapitalize="characters"
-              style={{ ...styles.select, fontSize: 16 }}
-              value={pelanggan.plat}
-              onChange={(e) => setPelanggan((prev) => ({ ...prev, plat: e.target.value.toUpperCase() }))}
-            />
-
-            <label style={styles.label}>Catatan (opsional)</label>
-            <textarea
-              rows={2}
-              style={{ ...styles.select, fontSize: 16, fontFamily: 'inherit' }}
-              value={pelanggan.catatan}
-              onChange={(e) => setPelanggan((prev) => ({ ...prev, catatan: e.target.value }))}
-            />
-
             {invoiceError && <div style={styles.error}>{invoiceError}</div>}
 
-            <button onClick={handlePrintInvoice} style={styles.loginButton}>Cetak Invoice</button>
+            {invoiceResult && (
+              <div style={styles.success}>
+                Invoice draf <strong>{invoiceResult.nomor}</strong> ({rupiah(invoiceResult.total)}) sudah dibuat di admin panel, menu Invoice. Lengkapi nama pelanggan dan plat di sana.
+              </div>
+            )}
+
+            <button onClick={handleSendInvoice} disabled={sendingInvoice} style={{ ...styles.loginButton, opacity: sendingInvoice ? 0.7 : 1 }}>
+              {sendingInvoice ? 'Mengirim…' : 'Kirim ke Admin Panel'}
+            </button>
           </div>
 
           <button onClick={resetForm} style={styles.resetButton}>Reset</button>
@@ -527,129 +479,6 @@ export default function Calculator() {
     </Shell>
   );
 }
-
-// Lembar invoice yang dicetak (tersembunyi di layar, satu-satunya yang tampil saat mencetak).
-function InvoiceSheet({
-  meta,
-  pelanggan,
-  merek,
-  tipe,
-  lines,
-  subtotal,
-  diskon,
-  diskonRupiah,
-  total,
-}: {
-  meta: { nomor: string; tanggal: string };
-  pelanggan: { nama: string; telepon: string; plat: string; catatan: string };
-  merek: string;
-  tipe: string;
-  lines: { posisi: Posisi; produk: string; sqm: number; hargaPerSqm: number; jumlah: number }[];
-  subtotal: number;
-  diskon: number;
-  diskonRupiah: number;
-  total: number;
-}) {
-  const sqmText = (n: number) => n.toLocaleString('id-ID', { maximumFractionDigits: 2 });
-  const mobil = [merek, tipe].filter(Boolean).join(' ');
-
-  return (
-    <div className="invoice-print">
-      <div className="inv-head">
-        <div>
-          <div className="inv-brand">GINNVA SHIELD INDONESIA</div>
-          <div className="inv-sub">Kaca Film dan PPF</div>
-        </div>
-        <div className="inv-title">INVOICE</div>
-      </div>
-
-      <div className="inv-meta">
-        <div>
-          <div className="inv-label">Kepada</div>
-          <div className="inv-strong">{pelanggan.nama}</div>
-          {pelanggan.telepon && <div>{pelanggan.telepon}</div>}
-        </div>
-        <div className="inv-right">
-          <div><span className="inv-label">No. Invoice</span> {meta.nomor}</div>
-          <div><span className="inv-label">Tanggal</span> {meta.tanggal}</div>
-        </div>
-      </div>
-
-      {(mobil || pelanggan.plat) && (
-        <div className="inv-car">
-          <span className="inv-label">Kendaraan</span> {mobil}{pelanggan.plat ? ` · ${pelanggan.plat}` : ''}
-        </div>
-      )}
-
-      <table className="inv-table">
-        <thead>
-          <tr>
-            <th>No</th>
-            <th>Keterangan</th>
-            <th className="num">Luas (m²)</th>
-            <th className="num">Harga/m²</th>
-            <th className="num">Jumlah</th>
-          </tr>
-        </thead>
-        <tbody>
-          {lines.map((l, i) => (
-            <tr key={l.posisi}>
-              <td>{i + 1}</td>
-              <td>Kaca Film {POSISI_LABEL[l.posisi]} — {l.produk}</td>
-              <td className="num">{sqmText(l.sqm)}</td>
-              <td className="num">{rupiah(l.hargaPerSqm)}</td>
-              <td className="num">{rupiah(l.jumlah)}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-
-      <div className="inv-totals">
-        <div><span>Sub Total</span><span>{rupiah(subtotal)}</span></div>
-        {diskon > 0 && <div><span>Diskon {diskon}%</span><span>- {rupiah(diskonRupiah)}</span></div>}
-        <div className="inv-total"><span>Total</span><span>{rupiah(total)}</span></div>
-      </div>
-
-      {pelanggan.catatan.trim() && (
-        <div className="inv-note">
-          <div className="inv-label">Catatan</div>
-          <div>{pelanggan.catatan}</div>
-        </div>
-      )}
-
-      <div className="inv-foot">Terima kasih telah mempercayakan kendaraan Anda kepada Ginnva.</div>
-    </div>
-  );
-}
-
-// Aturan cetak: sembunyikan seluruh halaman kalkulator, tampilkan hanya lembar invoice.
-const PRINT_CSS = `
-.invoice-print { display: none; }
-@media print {
-  @page { size: A4; margin: 16mm; }
-  body { background: #fff !important; }
-  .pl-screen { display: none !important; }
-  .invoice-print { display: block !important; font-family: -apple-system, "Segoe UI", Roboto, Arial, sans-serif; color: #111; font-size: 12.5px; line-height: 1.5; }
-  .inv-head { display: flex; justify-content: space-between; align-items: flex-end; border-bottom: 3px solid #cc1042; padding-bottom: 10px; margin-bottom: 18px; }
-  .inv-brand { font-size: 18px; font-weight: 800; letter-spacing: .02em; }
-  .inv-sub { color: #6b7280; font-size: 11.5px; }
-  .inv-title { font-size: 26px; font-weight: 800; color: #cc1042; letter-spacing: .06em; }
-  .inv-meta { display: flex; justify-content: space-between; gap: 24px; margin-bottom: 12px; }
-  .inv-right { text-align: right; }
-  .inv-label { color: #6b7280; font-size: 11px; margin-right: 6px; }
-  .inv-strong { font-weight: 700; font-size: 14px; }
-  .inv-car { margin-bottom: 14px; }
-  .inv-table { width: 100%; border-collapse: collapse; margin-top: 6px; }
-  .inv-table th { text-align: left; background: #f3f4f6; padding: 8px 10px; font-size: 11.5px; border-bottom: 1px solid #d1d5db; }
-  .inv-table td { padding: 9px 10px; border-bottom: 1px solid #e5e7eb; }
-  .inv-table .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
-  .inv-totals { margin: 14px 0 0 auto; width: 55%; }
-  .inv-totals > div { display: flex; justify-content: space-between; padding: 5px 10px; font-variant-numeric: tabular-nums; }
-  .inv-total { border-top: 2px solid #111; margin-top: 4px; font-weight: 800; font-size: 15px; }
-  .inv-note { margin-top: 20px; padding: 10px 12px; border: 1px solid #e5e7eb; border-radius: 6px; }
-  .inv-foot { margin-top: 36px; text-align: center; color: #6b7280; font-size: 11.5px; }
-}
-`;
 
 function Row({ label, value, muted, total }: { label: string; value: string; muted?: boolean; total?: boolean }) {
   return (
@@ -768,12 +597,10 @@ function Combobox({
   );
 }
 
-function Shell({ children, printArea }: { children: React.ReactNode; printArea?: React.ReactNode }) {
+function Shell({ children }: { children: React.ReactNode }) {
   return (
     <main style={styles.body}>
-      <style>{PRINT_CSS}</style>
-      <div className="pl-screen" style={styles.card}>{children}</div>
-      {printArea}
+      <div style={styles.card}>{children}</div>
     </main>
   );
 }
@@ -800,8 +627,16 @@ const styles: Record<string, React.CSSProperties> = {
     color: '#16a34a',
     letterSpacing: '.02em',
   },
-  h2: { fontSize: 15, margin: '0 0 2px', color: '#1f2937' },
   invoiceBox: { marginTop: 22, paddingTop: 14, borderTop: '1px solid #e5e7eb' },
+  success: {
+    background: '#f0fdf4',
+    color: '#166534',
+    padding: '10px 12px',
+    borderRadius: 8,
+    fontSize: 13,
+    lineHeight: 1.5,
+    marginBottom: 12,
+  },
   muted: { fontSize: 13.5, color: '#6b7280' },
   label: {
     display: 'block',
