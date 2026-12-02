@@ -3,12 +3,17 @@
 import React, { useEffect, useState } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
+import { ArrowRight, ArrowUpRight, LayoutGrid, Maximize2, Newspaper } from 'lucide-react';
+import Reveal from '@/components/motion/Reveal';
 
 interface CaseStudyItem {
   id: number;
   title: string;
   short_title: string;
   image: string | null;
+  before_image?: string | null;
+  alt_text?: string | null;
+  film_product?: { name: string } | null;
 }
 
 interface NewsItem {
@@ -19,6 +24,8 @@ interface NewsItem {
   cover_image: string | null;
   source_url: string | null;
   published_at: string | null;
+  category?: string | null;
+  cover_alt?: string | null;
 }
 
 const baseUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000';
@@ -38,6 +45,8 @@ export default function CaseAndNewsSection() {
   const [activeCaseId, setActiveCaseId] = useState<number | null>(null);
   const [news, setNews] = useState<NewsItem[]>([]);
   const [lightboxOpen, setLightboxOpen] = useState(false);
+  // Tampilan foto sebelum pemasangan (hanya bila kasus punya fotonya); kembali ke sesudah saat kasus lain dipilih.
+  const [showBefore, setShowBefore] = useState(false);
 
   // Tutup lightbox dengan tombol Escape
   useEffect(() => {
@@ -101,149 +110,191 @@ export default function CaseAndNewsSection() {
   return (
     <>
       {/* ===================== GALERI PEMASANGAN ===================== */}
-      <section className="case" id="case">
-        <div className="wrap">
-          <div className="sec-title-box">
+      <section className="bg-alt py-20 sm:py-28" id="case">
+        <div className="mx-auto w-full max-w-[1320px] px-5 sm:px-8 lg:px-10">
+          <Reveal className="mb-8 flex flex-col gap-5 sm:mb-12 sm:flex-row sm:items-end sm:justify-between">
             <div>
-              <div className="sec-title">Galeri Pemasangan</div>
-              <div className="sec-sub">Case Show</div>
+              <h2 className="m-0 text-4xl font-bold leading-[1.05] tracking-[-0.02em] text-ink sm:text-5xl">Galeri Pemasangan</h2>
+              <p className="m-0 mt-3 text-base text-muted">Case Show</p>
             </div>
-            <Link href="/case" className="pill pill--outline">
+            <Link
+              href="/case"
+              className="group inline-flex items-center gap-2 text-sm font-semibold text-ink underline decoration-ink/30 decoration-1 underline-offset-8 transition-[text-decoration-color] hover:decoration-ink focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent"
+            >
               Selengkapnya
+              <ArrowRight className="size-4 transition-transform motion-safe:group-hover:translate-x-0.5" strokeWidth={1.8} aria-hidden="true" />
             </Link>
-          </div>
+          </Reveal>
 
           {cases.length === 0 ? (
-            <div className="coming-soon-box">
-              <div className="coming-soon-icon">
-                <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">
-                  <rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/>
-                  <rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>
-                </svg>
-              </div>
-              <div className="coming-soon-title">Galeri Segera Hadir</div>
-              <p className="coming-soon-text">Kami sedang mengumpulkan dokumentasi hasil pemasangan terbaik. Pantau terus halaman ini.</p>
+            <div className="flex flex-col items-center rounded-2xl border border-line bg-white px-6 py-16 text-center">
+              <LayoutGrid className="size-9 text-muted-2" strokeWidth={1.5} aria-hidden="true" />
+              <p className="m-0 mt-4 text-xl font-bold text-ink">Galeri segera hadir</p>
+              <p className="m-0 mt-2 max-w-md text-base text-muted">Kami sedang mengumpulkan dokumentasi hasil pemasangan terbaik. Pantau terus halaman ini.</p>
             </div>
           ) : (
-            <div className="case-main">
-              <div className="bigPic" onClick={() => setLightboxOpen(true)}>
+            <Reveal delay={80}>
+              {/* Foto utama: rasio 16:9, bisa diperbesar. Bila kasus punya foto sebelum pemasangan, ada tombol untuk membandingkan. */}
+              <div className="relative aspect-video overflow-hidden rounded-2xl border border-line bg-white">
                 <Image
-                  src={activeCase.image || FALLBACK_IMAGE}
-                  alt={activeCase.title}
+                  key={`${activeCase.id}-${showBefore ? 'before' : 'after'}`}
+                  src={(showBefore && activeCase.before_image) || activeCase.image || FALLBACK_IMAGE}
+                  alt={activeCase.alt_text || `${activeCase.title}${showBefore ? ' (sebelum pemasangan)' : ''}`}
                   fill
-                  style={{ objectFit: 'cover' }}
+                  sizes="(max-width: 1320px) 100vw, 1240px"
+                  className="object-cover"
                 />
-                <div className="nameBox"><h3>{activeCase.title}</h3></div>
-                <span className="zoom-hint" aria-hidden="true">
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2">
-                    <circle cx="11" cy="11" r="7" />
-                    <path d="m21 21-4.35-4.35M11 8v6M8 11h6" />
-                  </svg>
-                </span>
-              </div>
-              <div className="thumbs">
-                {cases.map((item) => (
-                  <div
-                    key={item.id}
-                    className={`thumb ${activeCase.id === item.id ? 'active' : ''}`}
-                    onClick={() => setActiveCaseId(item.id)}
-                  >
-                    <div className="thumb-pic">
-                      <Image
-                        src={item.image || FALLBACK_IMAGE}
-                        alt={item.short_title}
-                        fill
-                        style={{ objectFit: 'cover' }}
-                      />
-                    </div>
-                    <div className="thumb-label">{item.short_title}</div>
+                <button
+                  type="button"
+                  onClick={() => setLightboxOpen(true)}
+                  aria-label={`Perbesar foto ${activeCase.title}`}
+                  className="absolute bottom-3 right-3 inline-flex size-11 cursor-pointer items-center justify-center rounded-full border-0 bg-white text-ink transition-colors hover:bg-ink hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                >
+                  <Maximize2 className="size-5" strokeWidth={1.8} aria-hidden="true" />
+                </button>
+                {activeCase.before_image ? (
+                  <div className="absolute left-3 top-3 inline-flex rounded-full bg-white p-1 text-sm font-semibold">
+                    {(['Sebelum', 'Sesudah'] as const).map((label) => {
+                      const on = (label === 'Sebelum') === showBefore;
+                      return (
+                        <button
+                          key={label}
+                          type="button"
+                          aria-pressed={on}
+                          onClick={() => setShowBefore(label === 'Sebelum')}
+                          className={`h-8 cursor-pointer rounded-full border-0 px-4 [font:inherit] transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${on ? 'bg-ink text-white' : 'bg-transparent text-muted hover:text-ink'}`}
+                        >
+                          {label}
+                        </button>
+                      );
+                    })}
                   </div>
-                ))}
+                ) : null}
               </div>
-            </div>
+
+              {/* Keterangan kasus: nama kendaraan dan layanan, lalu produk film yang dipasang (bila tercatat). */}
+              <div className="mt-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                <h3 className="m-0 text-2xl font-bold leading-tight tracking-tight text-ink">{activeCase.title}</h3>
+                {activeCase.film_product?.name ? (
+                  <p className="m-0 inline-flex items-center gap-2 text-sm text-muted">
+                    Produk terpasang
+                    <span className="rounded-full bg-accent/10 px-3 py-1 font-semibold text-accent">{activeCase.film_product.name}</span>
+                  </p>
+                ) : null}
+              </div>
+
+              {/* Pilihan kasus lain: deretan kecil yang bisa digeser di ponsel. */}
+              <ul className="m-0 mt-6 flex list-none gap-3 overflow-x-auto p-0 pb-2 [scrollbar-width:thin]">
+                {cases.map((item) => {
+                  const on = activeCase.id === item.id;
+                  return (
+                    <li key={item.id} className="w-40 shrink-0 sm:w-48">
+                      <button
+                        type="button"
+                        aria-pressed={on}
+                        onClick={() => {
+                          setActiveCaseId(item.id);
+                          setShowBefore(false);
+                        }}
+                        className="group block w-full cursor-pointer border-0 bg-transparent p-0 text-left [font:inherit] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent"
+                      >
+                        <span className={`relative block aspect-4/3 overflow-hidden rounded-xl border bg-white transition-colors ${on ? 'border-ink' : 'border-line group-hover:border-ink/30'}`}>
+                          <Image src={item.image || FALLBACK_IMAGE} alt="" fill sizes="192px" className={`object-cover transition-opacity ${on ? 'opacity-100' : 'opacity-80 group-hover:opacity-100'}`} />
+                        </span>
+                        <span className={`mt-2 block text-sm leading-snug ${on ? 'font-semibold text-ink' : 'text-muted'}`}>{item.short_title}</span>
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+            </Reveal>
           )}
         </div>
       </section>
 
       {/* ===================== BERITA ===================== */}
-      <section className="news" id="news">
-        <div className="wrap">
-          <div className="sec-title-box">
+      <section className="bg-white py-20 sm:py-28" id="news">
+        <div className="mx-auto w-full max-w-[1320px] px-5 sm:px-8 lg:px-10">
+          <Reveal className="mb-8 flex flex-col gap-5 sm:mb-12 sm:flex-row sm:items-end sm:justify-between">
             <div>
-              <div className="sec-title">Berita Terbaru</div>
-              <div className="sec-sub">News</div>
+              <h2 className="m-0 text-4xl font-bold leading-[1.05] tracking-[-0.02em] text-ink sm:text-5xl">Berita Terbaru</h2>
+              <p className="m-0 mt-3 text-base text-muted">News</p>
             </div>
-            <Link href="/news" className="pill pill--outline">Selengkapnya</Link>
-          </div>
+            <Link
+              href="/news"
+              className="group inline-flex items-center gap-2 text-sm font-semibold text-ink underline decoration-ink/30 decoration-1 underline-offset-8 transition-[text-decoration-color] hover:decoration-ink focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent"
+            >
+              Selengkapnya
+              <ArrowRight className="size-4 transition-transform motion-safe:group-hover:translate-x-0.5" strokeWidth={1.8} aria-hidden="true" />
+            </Link>
+          </Reveal>
 
           {news.length === 0 ? (
-            <div className="coming-soon-box">
-              <div className="coming-soon-icon">
-                <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">
-                  <path d="M4 4h16v2.5a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4z"/><rect x="4" y="10" width="16" height="10" rx="2"/>
-                  <line x1="8" y1="14" x2="16" y2="14"/><line x1="8" y1="17" x2="13" y2="17"/>
-                </svg>
-              </div>
-              <div className="coming-soon-title">Berita Segera Hadir</div>
-              <p className="coming-soon-text">Kami akan segera membagikan berita dan informasi terbaru seputar Ginnva Shield Indonesia.</p>
+            <div className="flex flex-col items-center rounded-2xl border border-line bg-alt px-6 py-16 text-center">
+              <Newspaper className="size-9 text-muted-2" strokeWidth={1.5} aria-hidden="true" />
+              <p className="m-0 mt-4 text-xl font-bold text-ink">Berita segera hadir</p>
+              <p className="m-0 mt-2 max-w-md text-base text-muted">Kami akan segera membagikan berita dan informasi terbaru seputar Ginnva Shield Indonesia.</p>
             </div>
           ) : (
-            <div className="news-con">
+            <div className="grid gap-10 lg:grid-cols-12 lg:gap-14">
+              {/* Berita utama: foto 16:9, tanggal, judul, ringkasan, lalu satu tautan baca. Tautan ke sumber luar dibuka di tab baru. */}
               {featuredNews && (
-                <Link
-                  href={featuredNews.source_url || `/news/${featuredNews.slug}`}
-                  className="media"
-                  target={featuredNews.source_url ? '_blank' : undefined}
-                  rel={featuredNews.source_url ? 'noopener noreferrer' : undefined}
-                >
-                  <div className="pic">
-                    <Image
-                      src={featuredNews.cover_image || FALLBACK_IMAGE}
-                      alt={featuredNews.title}
-                      fill
-                      style={{ objectFit: 'cover' }}
-                    />
-                  </div>
-                  <div className="media-body">
-                    <div className="news-kicker">
-                      <span className="k-label">Sorotan</span>
-                      <span className="k-date">{formatDate(featuredNews.published_at)}</span>
-                    </div>
-                    <div className="nm">{featuredNews.title}</div>
-                    {featuredNews.excerpt && <p className="news-excerpt">{featuredNews.excerpt}</p>}
-                    <span className="news-readmore">
-                      Baca selengkapnya
-                      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4">
-                        <path d="M5 12h14M13 6l6 6-6 6" />
-                      </svg>
+                <Reveal className="lg:col-span-7" delay={60}>
+                  <Link
+                    href={featuredNews.source_url || `/news/${featuredNews.slug}`}
+                    target={featuredNews.source_url ? '_blank' : undefined}
+                    rel={featuredNews.source_url ? 'noopener noreferrer' : undefined}
+                    className="group block focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent"
+                  >
+                    <span className="relative block aspect-video overflow-hidden rounded-2xl border border-line bg-alt">
+                      <Image
+                        src={featuredNews.cover_image || FALLBACK_IMAGE}
+                        alt={featuredNews.cover_alt || ''}
+                        fill
+                        sizes="(max-width: 1024px) 100vw, 740px"
+                        className="object-cover transition-transform duration-700 ease-out motion-safe:group-hover:scale-[1.02]"
+                      />
                     </span>
-                  </div>
-                </Link>
+                    <span className="mt-5 flex items-center gap-3 text-sm text-muted">
+                      <time dateTime={featuredNews.published_at ?? undefined}>{formatDate(featuredNews.published_at)}</time>
+                      {featuredNews.category ? <span className="rounded-full border border-line px-3 py-0.5 text-xs font-semibold text-ink">{featuredNews.category}</span> : null}
+                    </span>
+                    <h3 className="m-0 mt-2 text-2xl font-bold leading-snug tracking-tight text-ink transition-colors group-hover:text-accent sm:text-3xl">{featuredNews.title}</h3>
+                    {featuredNews.excerpt ? <p className="m-0 mt-3 line-clamp-3 max-w-2xl text-base leading-relaxed text-muted">{featuredNews.excerpt}</p> : null}
+                    <span className="mt-4 inline-flex items-center gap-1.5 text-sm font-semibold text-accent">
+                      Baca selengkapnya
+                      {featuredNews.source_url ? <ArrowUpRight className="size-4" strokeWidth={1.8} aria-hidden="true" /> : <ArrowRight className="size-4 transition-transform motion-safe:group-hover:translate-x-0.5" strokeWidth={1.8} aria-hidden="true" />}
+                    </span>
+                  </Link>
+                </Reveal>
               )}
 
-              <div className="list">
-                {restNews.map((item) => (
-                  <Link
-                    key={item.id}
-                    href={item.source_url || `/news/${item.slug}`}
-                    className="news-card"
-                    target={item.source_url ? '_blank' : undefined}
-                    rel={item.source_url ? 'noopener noreferrer' : undefined}
-                  >
-                    <div className="card-pic">
-                      <Image
-                        src={item.cover_image || FALLBACK_IMAGE}
-                        alt={item.title}
-                        width={320}
-                        height={200}
-                        style={{ width: '100%', height: '100%', objectFit: 'cover' }}
-                      />
-                    </div>
-                    <div className="card-date">{formatDate(item.published_at)}</div>
-                    <div className="nm">{item.title}</div>
-                  </Link>
-                ))}
-              </div>
+              {/* Berita lain: daftar ringkas bergaris tipis, foto kecil di kiri dan tanggal serta judul di kanan. */}
+              <Reveal className="lg:col-span-5" delay={120}>
+                <ul className="m-0 list-none border-t border-line p-0">
+                  {restNews.map((item) => (
+                    <li key={item.id} className="border-b border-line">
+                      <Link
+                        href={item.source_url || `/news/${item.slug}`}
+                        target={item.source_url ? '_blank' : undefined}
+                        rel={item.source_url ? 'noopener noreferrer' : undefined}
+                        className="group flex items-start gap-4 py-5 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-accent"
+                      >
+                        <span className="relative block aspect-4/3 w-28 shrink-0 overflow-hidden rounded-xl border border-line bg-alt sm:w-36">
+                          <Image src={item.cover_image || FALLBACK_IMAGE} alt={item.cover_alt || ''} fill sizes="144px" className="object-cover" />
+                        </span>
+                        <span className="min-w-0">
+                          <time className="block text-sm text-muted" dateTime={item.published_at ?? undefined}>{formatDate(item.published_at)}</time>
+                          <span className="mt-1 line-clamp-3 block text-base font-semibold leading-snug text-ink transition-colors group-hover:text-accent">
+                            {item.title}
+                            {item.source_url ? <ArrowUpRight className="ml-1 inline size-4 align-[-2px] text-muted-2" strokeWidth={1.8} aria-label="Dibuka di tab baru" /> : null}
+                          </span>
+                        </span>
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </Reveal>
             </div>
           )}
         </div>
@@ -251,7 +302,7 @@ export default function CaseAndNewsSection() {
 
       {/* ===================== LIGHTBOX FOTO GALERI ===================== */}
       {lightboxOpen && activeCase && (
-        <div className="lightbox" onClick={() => setLightboxOpen(false)}>
+        <div className="lightbox" role="dialog" aria-modal="true" aria-label={`Foto ${activeCase.title}`} onClick={() => setLightboxOpen(false)}>
           <button
             className="lightbox-close"
             onClick={() => setLightboxOpen(false)}
@@ -263,8 +314,8 @@ export default function CaseAndNewsSection() {
           </button>
           <div className="lightbox-inner" onClick={(e) => e.stopPropagation()}>
             <Image
-              src={activeCase.image || FALLBACK_IMAGE}
-              alt={activeCase.title}
+              src={(showBefore && activeCase.before_image) || activeCase.image || FALLBACK_IMAGE}
+              alt={activeCase.alt_text || activeCase.title}
               fill
               style={{ objectFit: 'contain' }}
             />

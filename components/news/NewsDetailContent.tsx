@@ -1,6 +1,9 @@
 import React from 'react';
 import Image from 'next/image';
+import Link from 'next/link';
+import { ArrowLeft, ChevronRight } from 'lucide-react';
 import sanitizeHtml from 'sanitize-html';
+import Reveal from '@/components/motion/Reveal';
 
 interface NewsDetailContentProps {
   title: string;
@@ -14,7 +17,7 @@ function formatDate(dateString: string | null): string {
   if (!dateString) return '';
   const date = new Date(dateString);
   return date.toLocaleDateString('id-ID', {
-    day: '2-digit',
+    day: 'numeric',
     month: 'long',
     year: 'numeric',
   });
@@ -58,52 +61,90 @@ function sanitizeContent(html: string): string {
   });
 }
 
-export default function NewsDetailContent({
-  title,
-  publishedAt,
-  coverImage,
-  excerpt,
-  content,
-}: NewsDetailContentProps) {
+// Gaya isi artikel. Isinya HTML dari editor CMS tanpa kelas, jadi elemen diatur dari pembungkusnya lewat selector turunan.
+// Lebar baca dibatasi ~70 karakter; judul bagian, daftar, kutipan, tabel, dan gambar punya jarak yang konsisten.
+const PROSE = [
+  'text-lg leading-8 text-ink/85',
+  '[&_p]:m-0 [&_p]:mb-6',
+  '[&_h1]:mb-4 [&_h1]:mt-12 [&_h1]:text-3xl [&_h1]:font-bold [&_h1]:leading-tight [&_h1]:tracking-[-0.02em] [&_h1]:text-ink',
+  '[&_h2]:mb-4 [&_h2]:mt-12 [&_h2]:text-2xl [&_h2]:font-bold [&_h2]:leading-tight [&_h2]:tracking-[-0.02em] [&_h2]:text-ink sm:[&_h2]:text-3xl',
+  '[&_h3]:mb-3 [&_h3]:mt-10 [&_h3]:text-xl [&_h3]:font-semibold [&_h3]:leading-snug [&_h3]:text-ink',
+  '[&_h4]:mb-3 [&_h4]:mt-8 [&_h4]:text-lg [&_h4]:font-semibold [&_h4]:text-ink',
+  '[&_strong]:font-semibold [&_strong]:text-ink',
+  '[&_a]:text-accent [&_a]:underline [&_a]:underline-offset-4 hover:[&_a]:text-ink',
+  '[&_ul]:mb-6 [&_ul]:list-disc [&_ul]:pl-6 [&_ol]:mb-6 [&_ol]:list-decimal [&_ol]:pl-6 [&_li]:mb-2 [&_li]:pl-1 [&_li]:marker:text-muted-2',
+  '[&_blockquote]:mb-6 [&_blockquote]:border-l-2 [&_blockquote]:border-accent [&_blockquote]:pl-5 [&_blockquote]:text-ink',
+  '[&_hr]:my-10 [&_hr]:border-0 [&_hr]:border-t [&_hr]:border-line',
+  '[&_figure]:m-0 [&_figure]:mb-8 [&_img]:my-8 [&_img]:block [&_img]:h-auto [&_img]:max-w-full [&_img]:rounded-xl [&_img]:border [&_img]:border-line',
+  '[&_figure_img]:my-0 [&_figcaption]:hidden',
+  '[&_table]:my-8 [&_table]:block [&_table]:w-full [&_table]:overflow-x-auto [&_table]:border-collapse [&_table]:text-base',
+  '[&_th]:border-b [&_th]:border-ink/20 [&_th]:px-3 [&_th]:py-2.5 [&_th]:text-left [&_th]:font-semibold [&_th]:text-ink',
+  '[&_td]:border-b [&_td]:border-line [&_td]:px-3 [&_td]:py-2.5',
+].join(' ');
+
+// Halaman artikel: jejak halaman, judul, tanggal, ringkasan, foto sampul, isi, lalu ajakan menghubungi tim. Navbar di halaman ini putih,
+// jadi bagian atas diberi jarak untuk menyiasati navbar yang menempel.
+export default function NewsDetailContent({ title, publishedAt, coverImage, excerpt, content }: NewsDetailContentProps) {
   return (
-    <section className="psec">
-      <div className="wrap">
-        <article className="article">
-          <h2>{title}</h2>
-          <div className="upd">{formatDate(publishedAt)}</div>
-          {excerpt && <p className="article-excerpt">{excerpt}</p>}
+    <article className="bg-white pb-20 pt-28 sm:pb-28 sm:pt-32">
+      <div className="mx-auto w-full max-w-[1320px] px-5 sm:px-8 lg:px-10">
+        <nav aria-label="Jejak halaman" className="mb-8 flex items-center gap-1.5 text-sm text-muted">
+          <Link href="/news" className="text-muted no-underline hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
+            Berita
+          </Link>
+          <ChevronRight className="size-4 shrink-0" strokeWidth={1.8} aria-hidden="true" />
+          <span className="truncate text-ink" aria-current="page">
+            {title}
+          </span>
+        </nav>
 
-          {coverImage && (
-            <div style={{ margin: '0 0 28px', borderRadius: '14px', overflow: 'hidden' }}>
-              <Image
-                src={coverImage}
-                alt={title}
-                width={920}
-                height={520}
-                style={{ width: '100%', height: 'auto', objectFit: 'cover' }}
-                priority
-              />
+        <Reveal className="mx-auto max-w-3xl">
+          {publishedAt ? <time dateTime={publishedAt} className="block text-sm text-muted">{formatDate(publishedAt)}</time> : null}
+          <h1 className="m-0 mt-3 text-4xl font-bold leading-[1.1] tracking-[-0.03em] text-ink sm:text-5xl">{title}</h1>
+          {excerpt ? <p className="m-0 mt-6 text-lg leading-relaxed text-muted sm:text-xl sm:leading-8">{excerpt}</p> : null}
+        </Reveal>
+
+        {coverImage ? (
+          <Reveal delay={80} className="mx-auto mt-10 max-w-5xl sm:mt-12">
+            <div className="relative aspect-16/9 overflow-hidden rounded-xl border border-line bg-alt">
+              <Image src={coverImage} alt={title} fill priority sizes="(max-width: 1024px) 100vw, 1024px" className="object-cover" />
             </div>
+          </Reveal>
+        ) : null}
+
+        {/*
+          content berasal dari Filament RichEditor (HTML), bukan plain text/markdown, jadi wajib dirender lewat dangerouslySetInnerHTML.
+          sanitizeContent() menyaring lewat allowlist tag/atribut (sanitize-html) sebelum dirender: halaman ini publik, jadi kompromi akun admin
+          atau bug CMS tetap bisa jadi stored-XSS ke semua pengunjung tanpa sanitasi ini.
+        */}
+        <div className="mx-auto mt-10 max-w-3xl sm:mt-12">
+          {content ? (
+            <div className={PROSE} dangerouslySetInnerHTML={{ __html: sanitizeContent(content) }} />
+          ) : (
+            <p className="m-0 text-lg text-muted">Isi berita ini belum tersedia.</p>
           )}
 
-          {/*
-            content berasal dari Filament RichEditor (HTML), bukan plain
-            text/markdown — wajib dirender lewat dangerouslySetInnerHTML.
-            sanitizeContent() menyaring lewat allowlist tag/atribut
-            (sanitize-html) sebelum dirender — halaman ini publik, jadi
-            walau sumbernya "cuma" admin internal, kompromi akun admin atau
-            bug CMS tetap bisa jadi stored-XSS ke semua pengunjung tanpa
-            sanitasi ini. Dibungkus div terpisah (bukan langsung di
-            <article>) supaya gaya .article p/h2 tetap konsisten tanpa ikut
-            menimpa elemen lain di luar konten.
-          */}
-          {content ? (
-            <div dangerouslySetInnerHTML={{ __html: sanitizeContent(content) }} />
-          ) : (
-            <p>Konten berita ini belum tersedia.</p>
-          )}
-        </article>
+          <div className="mt-14 border-t border-line pt-8 sm:mt-16">
+            <p className="m-0 text-xl font-semibold text-ink">Ada pertanyaan soal PPF atau kaca film?</p>
+            <p className="m-0 mt-2 text-base leading-relaxed text-muted">Ceritakan mobil Anda, tim kami bantu pilihkan produk yang cocok.</p>
+            <div className="mt-6 flex flex-wrap items-center gap-x-8 gap-y-4">
+              <Link
+                href="/quote"
+                className="inline-flex h-12 items-center justify-center rounded-full bg-accent px-7 text-base font-semibold text-white no-underline transition-colors hover:bg-accent/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+              >
+                Minta penawaran
+              </Link>
+              <Link
+                href="/news"
+                className="inline-flex items-center gap-2 text-base font-semibold text-ink no-underline hover:text-accent focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent"
+              >
+                <ArrowLeft className="size-5" strokeWidth={1.8} aria-hidden="true" />
+                Kembali ke Berita
+              </Link>
+            </div>
+          </div>
+        </div>
       </div>
-    </section>
+    </article>
   );
 }

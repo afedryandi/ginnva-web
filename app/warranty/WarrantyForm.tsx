@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect, useCallback } from 'react';
 import { useSearchParams } from 'next/navigation';
+import { Download, Info, Loader2, Search, ShieldCheck } from 'lucide-react';
 
 interface WarrantyData {
   id: number;
@@ -35,6 +36,32 @@ interface WarrantyData {
   // asli, dikirim ke endpoint download & gagal dengan respons JSON
   // mentah. Ditemukan lewat testing manual 2026-08-31.
   masked?: boolean;
+}
+
+const FOCUS_RING = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent';
+
+function formatDate(value: string): string {
+  return new Date(value).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' });
+}
+
+// Satu baris data pada kartu hasil: label kecil di atas, isi di bawah.
+function Field({ label, children, className = '' }: { label: string; children: React.ReactNode; className?: string }) {
+  return (
+    <div className={`border-b border-line py-4 ${className}`}>
+      <dt className="text-sm text-muted">{label}</dt>
+      <dd className="m-0 mt-1 text-base font-semibold text-ink">{children}</dd>
+    </div>
+  );
+}
+
+// Kotak pemberitahuan netral dengan ikon, dipakai untuk hasil yang disamarkan dan garansi yang belum disetujui.
+function Notice({ children }: { children: React.ReactNode }) {
+  return (
+    <div className="mt-6 flex items-start gap-3 rounded-xl border border-line bg-alt px-4 py-3.5 text-sm leading-relaxed text-ink/85">
+      <Info className="mt-0.5 size-5 shrink-0 text-accent" strokeWidth={1.8} aria-hidden="true" />
+      <p className="m-0">{children}</p>
+    </div>
+  );
 }
 
 // 1 mobil bisa punya LEBIH DARI 1 garansi (mis. PPF + Window Film
@@ -81,8 +108,8 @@ function WarrantyResultCard({ warranty, baseUrl }: { warranty: WarrantyData; bas
       link.click();
       link.remove();
       window.URL.revokeObjectURL(url);
-    } catch (err: any) {
-      setDownloadError(err.message || 'Gagal mengunduh sertifikat. Periksa koneksi internet Anda.');
+    } catch (err) {
+      setDownloadError((err instanceof Error ? err.message : '') || 'Gagal mengunduh sertifikat. Periksa koneksi internet Anda.');
     } finally {
       setDownloading(false);
     }
@@ -95,110 +122,70 @@ function WarrantyResultCard({ warranty, baseUrl }: { warranty: WarrantyData; bas
       : null;
 
   return (
-    <div style={{ backgroundColor: '#fff', padding: '32px', borderRadius: '8px', boxShadow: '0 4px 12px rgba(0,0,0,0.05)', border: '1px solid #e2e8f0' }}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '2px solid #111', paddingBottom: '12px', marginBottom: '20px', gap: '12px', flexWrap: 'wrap' }}>
-        <div>
-          <span style={{ fontSize: '12px', color: '#888', fontWeight: 'bold', letterSpacing: '0.5px' }}>
-            NOMOR SERTIFIKAT{productLabel ? ` — ${productLabel}` : ''}
-          </span>
-          <h4 style={{ margin: 0, fontSize: '18px', fontWeight: 'bold', color: '#111' }}>{warranty.warranty_code}</h4>
+    <article className="rounded-xl border border-line bg-white p-6 sm:p-8">
+      <header className="flex flex-wrap items-start justify-between gap-4 border-b border-ink pb-5">
+        <div className="min-w-0">
+          <p className="m-0 text-sm text-muted">Nomor sertifikat{productLabel ? ` · ${productLabel}` : ''}</p>
+          <h3 className="m-0 mt-1 break-all text-2xl font-bold tracking-[-0.01em] text-ink">{warranty.warranty_code}</h3>
         </div>
-        <div style={{ backgroundColor: '#e6fffa', color: '#234e52', padding: '6px 12px', borderRadius: '4px', fontSize: '12px', fontWeight: 'bold', whiteSpace: 'nowrap' }}>
-          {warranty.status || 'Terjamin Sistem'}
-        </div>
-      </div>
+        <span className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border border-line bg-alt px-3 py-1.5 text-sm font-medium text-ink">
+          <ShieldCheck className="size-4 text-accent" strokeWidth={1.8} aria-hidden="true" />
+          {warranty.status || 'Terjamin sistem'}
+        </span>
+      </header>
 
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr', gap: '14px', fontSize: '14px', color: '#333' }}>
-        <div style={{ borderBottom: '1px solid #f0f0f0', paddingBottom: '8px' }}>
-          <span style={{ display: 'block', fontSize: '12px', color: '#718096', marginBottom: '2px' }}>Nama Pemilik</span>
-          <span style={{ fontWeight: '600' }}>{warranty.customer_name}</span>
-        </div>
-        <div style={{ borderBottom: '1px solid #f0f0f0', paddingBottom: '8px' }}>
-          <span style={{ display: 'block', fontSize: '12px', color: '#718096', marginBottom: '2px' }}>Spesifikasi Produk Terpasang</span>
-          <span style={{ fontWeight: '600', color: '#2b6cb0' }}>{warranty.product_series}</span>
-        </div>
-        <div style={{ borderBottom: '1px solid #f0f0f0', paddingBottom: '8px' }}>
-          <span style={{ display: 'block', fontSize: '12px', color: '#718096', marginBottom: '2px' }}>Identitas Kendaraan</span>
-          <span style={{ fontWeight: '600' }}>{warranty.car_type} ({warranty.car_plate})</span>
-        </div>
-        {warranty.vin && (
-          <div style={{ borderBottom: '1px solid #f0f0f0', paddingBottom: '8px' }}>
-            <span style={{ display: 'block', fontSize: '12px', color: '#718096', marginBottom: '2px' }}>VIN (Nomor Rangka)</span>
-            <span style={{ fontWeight: '600' }}>{warranty.vin}</span>
-          </div>
-        )}
-        {warranty.product_category === 'ppf' && warranty.installation_position && (
-          <div style={{ borderBottom: '1px solid #f0f0f0', paddingBottom: '8px' }}>
-            <span style={{ display: 'block', fontSize: '12px', color: '#718096', marginBottom: '2px' }}>Posisi Pemasangan</span>
-            <span style={{ fontWeight: '600' }}>
-              {warranty.installation_position === 'full_body' ? 'Seluruh Bodi' : 'Parsial'}
-              {warranty.installation_position === 'partial' && warranty.installation_position_detail
-                ? ` (${warranty.installation_position_detail})`
-                : ''}
-            </span>
-          </div>
-        )}
-        <div style={{ borderBottom: '1px solid #f0f0f0', paddingBottom: '8px' }}>
-          <span style={{ display: 'block', fontSize: '12px', color: '#718096', marginBottom: '2px' }}>Dealer Pelaksana</span>
-          <span style={{ fontWeight: '600' }}>{warranty.dealer_name}</span>
-        </div>
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px', borderBottom: '1px solid #f0f0f0', paddingBottom: '8px' }}>
-          <div>
-            <span style={{ display: 'block', fontSize: '12px', color: '#718096', marginBottom: '2px' }}>Tanggal Pemasangan</span>
-            <span style={{ fontWeight: '600' }}>
-              {new Date(warranty.installation_date).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' })}
-            </span>
-          </div>
-          <div>
-            <span style={{ display: 'block', fontSize: '12px', color: '#718096', marginBottom: '2px' }}>Masa Berlaku Garansi</span>
-            <span style={{ fontWeight: '600', color: '#e53e3e' }}>
-              {new Date(warranty.expiry_date).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' })}
-            </span>
-          </div>
-        </div>
-      </div>
+      <dl className="m-0 grid sm:grid-cols-2 sm:gap-x-8">
+        <Field label="Nama pemilik" className="sm:col-span-2">{warranty.customer_name}</Field>
+        <Field label="Produk terpasang" className="sm:col-span-2">{warranty.product_series}</Field>
+        <Field label="Kendaraan">
+          {warranty.car_type} ({warranty.car_plate})
+        </Field>
+        {warranty.vin ? <Field label="VIN (nomor rangka)">{warranty.vin}</Field> : null}
+        {warranty.product_category === 'ppf' && warranty.installation_position ? (
+          <Field label="Posisi pemasangan">
+            {warranty.installation_position === 'full_body' ? 'Seluruh bodi' : 'Parsial'}
+            {warranty.installation_position === 'partial' && warranty.installation_position_detail ? ` (${warranty.installation_position_detail})` : ''}
+          </Field>
+        ) : null}
+        <Field label="Dealer pelaksana">{warranty.dealer_name}</Field>
+        <Field label="Tanggal pemasangan">{formatDate(warranty.installation_date)}</Field>
+        <Field label="Masa berlaku garansi sampai">{formatDate(warranty.expiry_date)}</Field>
+      </dl>
 
       {/* Tombol Unduh PDF -- disembunyikan kalau hasil masking (match
           lewat nomor telepon, warranty_code cuma teks placeholder) ATAU
           garansinya belum approved (belum sah diunduh, lihat
           WarrantyController::download()). */}
       {warranty.masked ? (
-        <div style={{ marginTop: '20px', backgroundColor: '#fffaf0', borderLeft: '4px solid #dd6b20', padding: '14px 16px', borderRadius: '4px', color: '#7b341e', fontSize: '13px' }}>
-          Hasil pencarian lewat nomor telepon disamarkan sebagian demi keamanan data. Untuk melihat data lengkap &amp; mengunduh sertifikat, cari dengan nomor E-Warranty, plat nomor, atau VIN yang tertera di kendaraan/sertifikat.
-        </div>
+        <Notice>
+          Hasil pencarian lewat nomor telepon disamarkan sebagian demi keamanan data. Untuk melihat data lengkap dan mengunduh sertifikat, cari dengan
+          nomor E-Warranty, plat nomor, atau VIN yang tertera di kendaraan atau sertifikat.
+        </Notice>
       ) : warranty.review_status !== 'approved' ? (
-        <div style={{ marginTop: '20px', backgroundColor: '#fffaf0', borderLeft: '4px solid #dd6b20', padding: '14px 16px', borderRadius: '4px', color: '#7b341e', fontSize: '13px' }}>
+        <Notice>
           {warranty.review_status === 'rejected'
             ? 'Pendaftaran garansi ini ditolak admin. Hubungi dealer pemasangan untuk info lebih lanjut.'
             : 'Garansi ini sedang diverifikasi admin. Sertifikat PDF tersedia setelah disetujui.'}
-        </div>
+        </Notice>
       ) : (
-        <div style={{ marginTop: '24px', textAlign: 'right' }}>
+        <div className="mt-6">
           <button
+            type="button"
             onClick={handleDownloadPDF}
             disabled={downloading}
-            style={{
-              padding: '10px 20px',
-              backgroundColor: downloading ? '#999' : '#2b6cb0',
-              color: '#fff',
-              border: 'none',
-              borderRadius: '4px',
-              fontWeight: 'bold',
-              fontSize: '14px',
-              cursor: downloading ? 'not-allowed' : 'pointer',
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: '8px'
-            }}
+            className={`inline-flex h-12 cursor-pointer items-center justify-center gap-2 rounded-full border-0 bg-accent px-7 text-base font-semibold text-white transition-colors [font:inherit] hover:bg-accent/90 disabled:cursor-wait disabled:opacity-70 ${FOCUS_RING}`}
           >
-            {downloading ? 'Mengunduh...' : '📥 Unduh Sertifikat PDF'}
+            {downloading ? <Loader2 className="size-5 animate-spin" strokeWidth={1.8} aria-hidden="true" /> : <Download className="size-5" strokeWidth={1.8} aria-hidden="true" />}
+            {downloading ? 'Mengunduh…' : 'Unduh sertifikat PDF'}
           </button>
-          {downloadError && (
-            <p style={{ marginTop: '10px', color: '#c53030', fontSize: '13px', textAlign: 'right' }}>{downloadError}</p>
-          )}
+          {downloadError ? (
+            <p role="alert" className="m-0 mt-3 text-sm text-red-700">
+              {downloadError}
+            </p>
+          ) : null}
         </div>
       )}
-    </div>
+    </article>
   );
 }
 
@@ -254,8 +241,8 @@ export default function WarrantyForm() {
         } else {
           throw new Error('Format data yang diterima dari server tidak sesuai.');
         }
-      } catch (err: any) {
-        setError(err.message || 'Terjadi kesalahan koneksi saat menghubungi server.');
+      } catch (err) {
+        setError((err instanceof Error ? err.message : '') || 'Terjadi kesalahan koneksi saat menghubungi server.');
       } finally {
         setLoading(false);
       }
@@ -267,6 +254,7 @@ export default function WarrantyForm() {
   // QR). Hanya jalan sekali saat mount / saat nilai query param berubah.
   useEffect(() => {
     if (codeFromUrl) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- auto-cari dari ?code= (hasil scan QR)
       runSearch(codeFromUrl);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -278,105 +266,77 @@ export default function WarrantyForm() {
   };
 
   return (
-    <section className="psec" style={{ padding: '60px 20px' }}>
-      <div className="wrap" style={{ maxWidth: '650px', margin: '0 auto' }}>
-
+    <section className="bg-white py-16 sm:py-24" aria-label="Cek garansi">
+      <div className="mx-auto w-full max-w-2xl px-5 sm:px-8">
         {/* Formulir Input */}
-        <div style={{ backgroundColor: '#fff', padding: '32px', borderRadius: '8px', boxShadow: '0 4px 12px rgba(0,0,0,0.05)' }}>
-          <h3 style={{ margin: '0 0 8px 0', fontSize: '20px', fontWeight: 'bold' }}>Periksa Kartu Garansi</h3>
-          <p style={{ margin: '0 0 24px 0', color: '#666', fontSize: '14px' }}>
-            Masukkan nomor kode E-Warranty resmi yang Anda dapatkan dari dealer resmi Ginnva saat pemasangan.
+        <form onSubmit={handleSearch}>
+          <h2 className="m-0 text-3xl font-bold leading-tight tracking-[-0.02em] text-ink sm:text-4xl">Periksa kartu garansi</h2>
+          <p className="m-0 mt-3 text-base leading-relaxed text-muted sm:text-lg">
+            Masukkan nomor E-Warranty yang Anda terima dari dealer resmi Ginnva saat pemasangan. Anda juga bisa mencari dengan plat nomor atau VIN kendaraan.
           </p>
 
-          <form onSubmit={handleSearch} style={{ display: 'flex', gap: '12px', flexWrap: 'wrap' }}>
+          <label htmlFor="warranty-code" className="mt-8 block text-sm font-medium text-ink">
+            Nomor E-Warranty, plat nomor, atau VIN
+          </label>
+          <div className="mt-2 flex flex-wrap gap-3">
             <input
+              id="warranty-code"
               type="text"
+              name="warranty_code"
+              autoComplete="off"
+              spellCheck={false}
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Masukkan kode garansi Anda"
+              placeholder="Contoh: GNV-XXXX-XXXX"
               required
-              style={{
-                flex: '1 1 200px',
-                minWidth: 0,
-                padding: '12px 16px',
-                border: '1px solid #ccc',
-                borderRadius: '4px',
-                fontSize: '15px',
-                outline: 'none'
-              }}
+              className={`h-12 min-w-0 flex-[1_1_220px] rounded-lg border border-ink/25 bg-white px-4 text-base text-ink placeholder:text-muted-2 focus:border-ink ${FOCUS_RING}`}
             />
             <button
               type="submit"
               disabled={loading}
-              className="pill pill--accent"
-              style={{
-                flexShrink: 0,
-                padding: '12px 24px',
-                backgroundColor: loading ? '#999' : '#111',
-                color: '#fff',
-                border: 'none',
-                borderRadius: '4px',
-                fontWeight: 'bold',
-                cursor: loading ? 'not-allowed' : 'pointer'
-              }}
+              className={`inline-flex h-12 shrink-0 cursor-pointer items-center justify-center gap-2 rounded-full border-0 bg-accent px-7 text-base font-semibold text-white transition-colors [font:inherit] hover:bg-accent/90 disabled:cursor-wait disabled:opacity-70 ${FOCUS_RING}`}
             >
-              {loading ? 'Memproses...' : 'Cari Data'}
+              {loading ? <Loader2 className="size-5 animate-spin" strokeWidth={1.8} aria-hidden="true" /> : <Search className="size-5" strokeWidth={1.8} aria-hidden="true" />}
+              {loading ? 'Mencari…' : 'Cari garansi'}
             </button>
-          </form>
-        </div>
+          </div>
+        </form>
 
         {/* Area Output Berdasarkan State */}
-        <div style={{ marginTop: '24px' }}>
-
+        <div className="mt-10" aria-live="polite">
           {/* STATE 1: LOADING */}
-          {loading && (
-            <div style={{ textAlign: 'center', padding: '40px 0' }}>
-              <div style={{
-                display: 'inline-block',
-                width: '30px',
-                height: '30px',
-                border: '3px solid rgba(0,0,0,0.1)',
-                borderTopColor: '#111',
-                borderRadius: '50%',
-                animation: 'spin 1s linear infinite'
-              }} />
-              <p style={{ marginTop: '12px', color: '#666' }}>Sedang menyinkronkan data dengan server e-warranty...</p>
-              <style dangerouslySetInnerHTML={{__html: `
-                @keyframes spin { to { transform: rotate(360deg); } }
-              `}} />
-            </div>
-          )}
+          {loading ? (
+            <p role="status" className="m-0 flex items-center justify-center gap-3 py-10 text-base text-muted">
+              <Loader2 className="size-5 animate-spin" strokeWidth={1.8} aria-hidden="true" />
+              Mengecek data di server E-Warranty…
+            </p>
+          ) : null}
 
           {/* STATE 2: ERROR (GAGAL) */}
-          {hasSearched && !loading && error && (
-            <div style={{ backgroundColor: '#fff0f0', borderLeft: '4px solid #e53e3e', padding: '16px', borderRadius: '4px', color: '#c53030' }}>
-              <strong style={{ display: 'block', marginBottom: '4px' }}>Pencarian Gagal</strong>
-              <p style={{ margin: 0, fontSize: '14px' }}>{error}</p>
+          {hasSearched && !loading && error ? (
+            <div role="alert" className="rounded-xl border border-red-200 bg-red-50 px-5 py-4 text-red-800">
+              <p className="m-0 font-semibold">Garansi tidak ditemukan</p>
+              <p className="m-0 mt-1 text-sm">{error}</p>
             </div>
-          )}
+          ) : null}
 
           {/* STATE 3: SUKSES -- 1 atau lebih garansi ditemukan (mis. 1
               mobil terdaftar PPF & Window Film terpisah). */}
-          {hasSearched && !loading && !error && results && (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
-              {results.length > 1 && (
-                <p style={{ margin: 0, fontSize: '13px', color: '#666', fontWeight: 600 }}>
-                  Ditemukan {results.length} garansi terdaftar untuk kendaraan ini.
-                </p>
-              )}
+          {hasSearched && !loading && !error && results ? (
+            <div className="flex flex-col gap-5">
+              {results.length > 1 ? <p className="m-0 text-sm font-medium text-muted">Ditemukan {results.length} garansi terdaftar untuk kendaraan ini.</p> : null}
               {results.map((warranty) => (
                 <WarrantyResultCard key={warranty.id} warranty={warranty} baseUrl={baseUrl} />
               ))}
             </div>
-          )}
+          ) : null}
 
           {/* Kondisi Default Sebelum Melakukan Pencarian */}
-          {!hasSearched && (
-            <div style={{ textAlign: 'center', padding: '30px', color: '#888', fontSize: '14px', border: '2px dashed #ddd', borderRadius: '8px' }}>
-              Silakan masukkan nomor e-warranty resmi Anda untuk memulai pelacakan data keaslian unit.
-            </div>
-          )}
-
+          {!hasSearched ? (
+            <p className="m-0 rounded-xl border border-dashed border-ink/25 px-6 py-8 text-center text-base text-muted">
+              Hasil pencarian akan tampil di sini, lengkap dengan data pemilik, produk terpasang, dan masa berlaku garansi.
+            </p>
+          ) : null}
         </div>
       </div>
     </section>

@@ -2,6 +2,8 @@
 
 import React, { useEffect, useState } from 'react';
 import Image from 'next/image';
+import { Expand, X } from 'lucide-react';
+import Reveal from '@/components/motion/Reveal';
 import Pagination from '@/components/shared/Pagination';
 
 const PER_PAGE = 9;
@@ -16,7 +18,9 @@ interface CaseStudyItem {
 
 const baseUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000';
 const FALLBACK_IMAGE = '/image/image-coming-soon.webp';
+const FOCUS_RING = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent';
 
+// Galeri hasil pemasangan dari API (/api/case-studies). Kartu bergaris tipis dengan foto 4:3, nama produk, dan judul; klik membuka foto besar.
 export default function CaseGrid() {
   const [cases, setCases] = useState<CaseStudyItem[]>([]);
   const [loading, setLoading] = useState(true);
@@ -47,108 +51,109 @@ export default function CaseGrid() {
     };
   }, []);
 
-  // Tutup lightbox dengan tombol Escape, supaya konsisten dengan
-  // ekspektasi pengguna pada modal/lightbox umumnya.
+  // Foto besar: Esc menutup, halaman di belakang dikunci dan Lenis dihentikan selama terbuka.
   useEffect(() => {
-    function handleKeyDown(e: KeyboardEvent) {
+    if (!selected) return;
+    const lenis = (window as unknown as { __lenis?: { stop: () => void; start: () => void } }).__lenis;
+    const previous = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    lenis?.stop();
+
+    const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') setSelected(null);
-    }
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, []);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => {
+      document.body.style.overflow = previous;
+      lenis?.start();
+      window.removeEventListener('keydown', onKey);
+    };
+  }, [selected]);
+
+  const totalPages = Math.ceil(cases.length / PER_PAGE);
+  const pageItems = cases.slice((page - 1) * PER_PAGE, page * PER_PAGE);
 
   return (
-    <section className="psec">
-      <div className="wrap">
-        {loading && (
-          <p style={{ color: 'var(--muted)', fontSize: '14px', padding: '0 4px' }}>
-            Memuat galeri...
+    <section className="bg-white py-16 sm:py-24" aria-label="Daftar galeri pemasangan">
+      <div className="mx-auto w-full max-w-[1320px] px-5 sm:px-8 lg:px-10">
+        {loading ? (
+          <p role="status" className="m-0 py-16 text-center text-base text-muted">
+            Memuat galeri…
           </p>
-        )}
+        ) : null}
 
-        {error && (
-          <div
-            className="book-ok show"
-            style={{
-              display: 'block',
-              background: '#fff0f0',
-              borderColor: 'rgba(229,62,62,.3)',
-              color: '#c53030',
-            }}
-          >
-            {error}
+        {error ? (
+          <div role="alert" className="mx-auto max-w-xl rounded-xl border border-red-200 bg-red-50 px-5 py-4 text-base text-red-800">
+            <p className="m-0 font-semibold">Galeri belum bisa dimuat</p>
+            <p className="m-0 mt-1 text-sm">{error} Muat ulang halaman, atau coba lagi beberapa saat.</p>
           </div>
-        )}
+        ) : null}
 
-        {!loading && !error && cases.length === 0 && (
-          <p style={{ color: 'var(--muted)', fontSize: '14px', padding: '0 4px' }}>
-            Belum ada galeri pemasangan yang ditambahkan.
-          </p>
-        )}
+        {!loading && !error && cases.length === 0 ? (
+          <p className="m-0 py-16 text-center text-base text-muted">Belum ada galeri pemasangan yang ditambahkan.</p>
+        ) : null}
 
-        {!loading && !error && cases.length > 0 && (() => {
-          const totalPages = Math.ceil(cases.length / PER_PAGE);
-          const pageItems = cases.slice((page - 1) * PER_PAGE, page * PER_PAGE);
+        {!loading && !error && cases.length > 0 ? (
+          <>
+            <ul className="m-0 grid list-none grid-cols-1 gap-5 p-0 sm:grid-cols-2 sm:gap-6 lg:grid-cols-3">
+              {pageItems.map((item, idx) => (
+                <Reveal as="li" key={item.id} delay={(idx % 3) * 60} className="m-0">
+                  <button
+                    type="button"
+                    onClick={() => setSelected(item)}
+                    aria-label={`Perbesar foto: ${item.title}`}
+                    className={`group flex h-full w-full cursor-pointer flex-col overflow-hidden rounded-xl border border-line bg-white p-0 text-left transition-colors [font:inherit] hover:border-ink/30 ${FOCUS_RING}`}
+                  >
+                    <span className="relative block aspect-4/3 w-full overflow-hidden bg-alt">
+                      <Image
+                        src={item.image || FALLBACK_IMAGE}
+                        alt=""
+                        fill
+                        sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
+                        priority={page === 1 && idx < 3}
+                        className="object-cover transition-transform duration-500 motion-safe:group-hover:scale-[1.03]"
+                      />
+                      <span className="absolute right-3 top-3 inline-flex size-9 items-center justify-center rounded-full border border-line bg-white text-ink opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100 max-lg:opacity-100">
+                        <Expand className="size-4" strokeWidth={1.8} aria-hidden="true" />
+                      </span>
+                    </span>
+                    <span className="block flex-1 border-t border-line px-5 py-4">
+                      <span className="block text-sm text-accent">{item.film_product?.name || 'Ginnva Shield'}</span>
+                      <span className="mt-1 block text-lg font-semibold leading-snug text-ink">{item.title}</span>
+                    </span>
+                  </button>
+                </Reveal>
+              ))}
+            </ul>
 
-          return (
-        <>
-          <div className="case-page-grid">
-            {pageItems.map((item, idx) => (
-              <button
-                key={item.id}
-                type="button"
-                className="case-page-card"
-                onClick={() => setSelected(item)}
-              >
-                <div className="cpc-pic">
-                  <Image
-                    src={item.image || FALLBACK_IMAGE}
-                    alt={item.title}
-                    fill
-                    style={{ objectFit: 'cover' }}
-                    priority={idx < 3}
-                  />
-                </div>
-                <div className="cpc-body">
-                  <span className="cpc-tag">{item.film_product?.name || 'Ginnva Shield'}</span>
-                  <div className="cpc-title">{item.title}</div>
-                </div>
-                <span className="zoom-hint" aria-hidden="true">
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2">
-                    <circle cx="11" cy="11" r="7" />
-                    <path d="m21 21-4.35-4.35M11 8v6M8 11h6" />
-                  </svg>
-                </span>
-              </button>
-            ))}
-          </div>
-
-          <Pagination page={page} totalPages={totalPages} onChange={setPage} />
-        </>
-          );
-        })()}
+            <Pagination page={page} totalPages={totalPages} onChange={setPage} />
+          </>
+        ) : null}
       </div>
 
-      {/* Lightbox — pakai class yang sama dengan galeri di beranda supaya
-          pengalaman melihat foto konsisten di seluruh situs. */}
-      {selected && (
-        <div className="lightbox" role="dialog" aria-modal="true" onClick={() => setSelected(null)}>
-          <button className="lightbox-close" onClick={() => setSelected(null)} aria-label="Tutup">
-            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2">
-              <path d="M18 6 6 18M6 6l12 12" />
-            </svg>
-          </button>
-          <div className="lightbox-inner" onClick={(e) => e.stopPropagation()}>
-            <Image
-              src={selected.image || FALLBACK_IMAGE}
-              alt={selected.title}
-              fill
-              style={{ objectFit: 'contain' }}
-            />
+      {selected ? (
+        <div role="dialog" aria-modal="true" aria-label={selected.title} className="fixed inset-0 z-110 flex flex-col bg-neutral-950/95 text-white" onClick={() => setSelected(null)}>
+          <div className="flex shrink-0 justify-end px-5 py-4 sm:px-8" onClick={(e) => e.stopPropagation()}>
+            <button
+              type="button"
+              onClick={() => setSelected(null)}
+              aria-label="Tutup"
+              autoFocus
+              className="inline-flex size-11 cursor-pointer items-center justify-center rounded-full border-0 bg-transparent text-white hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-white"
+            >
+              <X className="size-6" strokeWidth={1.8} aria-hidden="true" />
+            </button>
           </div>
-          <div className="lightbox-caption">{selected.title}</div>
+          <div className="relative min-h-0 flex-1 px-4 sm:px-16" onClick={(e) => e.stopPropagation()}>
+            <div className="relative size-full">
+              <Image src={selected.image || FALLBACK_IMAGE} alt={selected.title} fill sizes="100vw" className="object-contain" priority />
+            </div>
+          </div>
+          <p className="m-0 shrink-0 px-5 py-5 text-center text-sm leading-snug text-white/80 sm:px-8 sm:text-base" onClick={(e) => e.stopPropagation()}>
+            {selected.title}
+          </p>
         </div>
-      )}
+      ) : null}
     </section>
   );
 }

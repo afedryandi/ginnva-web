@@ -1,5 +1,7 @@
 import React from 'react';
 import Image from 'next/image';
+import Reveal from '@/components/motion/Reveal';
+import HonorGrid from './HonorGrid';
 
 // Data Array untuk Penghargaan (Honor Grid).
 // Caption dibaca langsung dari isi tiap sertifikat (nama resmi & penerbit).
@@ -22,54 +24,37 @@ export default function BrandHonor() {
   return (
     <>
       {/* ===================== MITRA UTAMA ===================== */}
-            <section className="psec">
-              <div className="wrap">
-                <div className="head">
-                  <div className="t">Mitra Utama</div>
-                  <div className="e">Key Partners</div>
-                </div>
-                <div className="partners-img-wrapper">
-                  <Image 
-                    className="partners-img" 
-                    src="/image/partners.webp" 
-                    alt="Mitra Utama" 
-                    width={1200}
-                    height={300}
-                    style={{ width: '100%', height: 'auto' }}
+            <section className="bg-white py-20 sm:py-28" aria-labelledby="brand-partners-title">
+              <div className="mx-auto w-full max-w-[1320px] px-5 sm:px-8 lg:px-10">
+                {/* Susunan asli dipertahankan: judul di tengah, lalu kolase logo tanpa bingkai (lebar maksimal 1000px). Yang berubah hanya gaya huruf,
+                    warna, dan jarak supaya serasi dengan section lain. */}
+                <Reveal className="mb-10 text-center sm:mb-14">
+                  <h2 id="brand-partners-title" className="m-0 text-4xl font-bold leading-[1.05] tracking-[-0.02em] text-ink sm:text-5xl">Mitra Utama</h2>
+                  <p className="m-0 mt-3 text-base text-muted">Key Partners</p>
+                </Reveal>
+
+                {/* Kolase logo: /public/image/partners.webp (1653x563). Ganti berkasnya bila daftar mitra berubah, dan perbarui alt dengan nama yang sama. */}
+                <Reveal delay={120}>
+                  <Image
+                    src="/image/partners.webp"
+                    alt="Logo mitra utama: CRRC, COMAC, Airbus, BYD, NIO, Geely, SAIC, Li Auto, Chery, Huawei, Xiaomi, Honor, vivo, BOE, OPPO, TCL, Tianma, CATL, SVOLT, CALB, AVIC, EVE, Gotion, Sunwoda, SCC, dan Ganfeng Lithium"
+                    width={1653}
+                    height={563}
+                    sizes="(max-width: 1024px) 100vw, 1000px"
+                    className="mx-auto block h-auto w-full max-w-[1000px]"
                   />
-                </div>
+                </Reveal>
               </div>
             </section>
       
             {/* ===================== PENGHARGAAN ===================== */}
-            <section className="psec psec--alt">
-              <div className="wrap">
-                <div className="head">
-                  <div className="t">Penghargaan Perusahaan</div>
-                  <div className="e">Enterprise Honor</div>
-                </div>
-                <div className="honor-grid">
-                  {HONOR_IMAGES.map((item, idx) => (
-                    <div
-                      className="h"
-                      key={idx}
-                      style={{ aspectRatio: 'auto', flexDirection: 'column', overflow: 'visible' }}
-                    >
-                      <div style={{ width: '100%', aspectRatio: '3/4', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                        <Image
-                          src={item.src}
-                          alt={item.caption}
-                          width={280}
-                          height={200}
-                          style={{ width: '100%', height: '100%', objectFit: 'contain' }}
-                        />
-                      </div>
-                      <div style={{ fontSize: '13px', color: 'var(--muted)', textAlign: 'center', marginTop: '8px' }}>
-                        {item.caption}
-                      </div>
-                    </div>
-                  ))}
-                </div>
+            <section className="bg-alt py-20 sm:py-28" aria-labelledby="brand-honor-title">
+              <div className="mx-auto w-full max-w-[1320px] px-5 sm:px-8 lg:px-10">
+                <Reveal className="mb-10 text-center sm:mb-14">
+                  <h2 id="brand-honor-title" className="m-0 text-4xl font-bold leading-[1.05] tracking-[-0.02em] text-ink sm:text-5xl">Penghargaan Perusahaan</h2>
+                  <p className="m-0 mt-3 text-base text-muted">Enterprise Honor</p>
+                </Reveal>
+                <HonorGrid items={HONOR_IMAGES} />
               </div>
             </section>
     </>

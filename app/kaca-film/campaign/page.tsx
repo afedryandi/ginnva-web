@@ -44,6 +44,7 @@ const WA_NUMBER = '628118681678';
 const RESERVE_MESSAGE = 'Hallo Ginnva, saya ingin Reserve Slot untuk pasang Window Film.';
 // Semua CTA WhatsApp di halaman ini memakai link api.whatsapp.com tanpa teks awal (permintaan 2026-09-29).
 // Parameter `_text` dipertahankan supaya pemanggil yang sudah ada tidak perlu diubah.
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
 const waLink = (_text?: string) => `https://api.whatsapp.com/send?phone=${WA_NUMBER}`;
 
 function Section({
@@ -227,7 +228,7 @@ export default function KacaFilmCampaignPage() {
           }}
         >
           <div className="wrap" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', height: '64px' }}>
-            <Image src="/image/ginnva-logo-white.webp" alt="Ginnva Shield Indonesia" width={130} height={26} style={{ height: '26px', width: 'auto' }} />
+            <Image src="/image/ginnva-logo-white.webp" alt="Ginnva Shield Indonesia" width={96} height={26} style={{ height: '26px', width: 'auto' }} />
             <a className="pill pill--accent" style={{ height: '38px', padding: '0 20px', fontSize: '13px' }} href={waLink(RESERVE_MESSAGE)} target="_blank" rel="noopener">
               Reserve Your Slot
             </a>
@@ -438,7 +439,7 @@ export default function KacaFilmCampaignPage() {
       {/* ================= FOOTER ================= */}
       <footer className={styles.footer}>
         <div className="wrap" style={{ maxWidth: '1080px', paddingTop: '32px' }}>
-          <Image src="/image/ginnva-logo-white.webp" alt="Ginnva Shield Indonesia" width={110} height={22} style={{ height: '22px', width: 'auto', opacity: 0.9 }} />
+          <Image src="/image/ginnva-logo-white.webp" alt="Ginnva Shield Indonesia" width={81} height={22} style={{ height: '22px', width: 'auto', opacity: 0.9 }} />
           <div className={styles.footBottom}>
             <span>© 2026 PT. Ginnva Shield Indonesia. Semua hak dilindungi.</span>
             <a href={waLink('')}>+62 811-8681-678</a>

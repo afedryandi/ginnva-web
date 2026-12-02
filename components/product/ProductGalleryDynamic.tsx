@@ -2,6 +2,9 @@
 
 import React, { useEffect, useState } from 'react';
 import Image from 'next/image';
+import Link from 'next/link';
+import { ArrowRight, Expand, X } from 'lucide-react';
+import Reveal from '@/components/motion/Reveal';
 
 interface CaseStudyItem {
   id: number;
@@ -19,6 +22,12 @@ interface Props {
 
 const baseUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000';
 const FALLBACK_IMAGE = '/image/image-coming-soon.webp';
+const FOCUS_RING = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent';
+
+// "Merek Model · Nama produk" untuk keterangan foto; kosong bila kedua datanya tidak ada.
+function captionOf(item: CaseStudyItem): string {
+  return [item.vehicle ? `${item.vehicle.brand} ${item.vehicle.model}` : null, item.film_product?.name].filter(Boolean).join(' · ');
+}
 
 export default function ProductGalleryDynamic({ productType }: Props) {
   const [cases, setCases] = useState<CaseStudyItem[]>([]);
@@ -46,131 +55,124 @@ export default function ProductGalleryDynamic({ productType }: Props) {
         if (!cancelled) setLoading(false);
       });
 
-    return () => { cancelled = true; };
+    return () => {
+      cancelled = true;
+    };
   }, [productType]);
 
-  // Tutup lightbox dengan Escape
+  // Foto besar: Esc menutup, halaman di belakang dikunci dan Lenis dihentikan selama terbuka.
   useEffect(() => {
-    function handleKeyDown(e: KeyboardEvent) {
+    if (!selected) return;
+    const lenis = (window as unknown as { __lenis?: { stop: () => void; start: () => void } }).__lenis;
+    const previous = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    lenis?.stop();
+
+    const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') setSelected(null);
-    }
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, []);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => {
+      document.body.style.overflow = previous;
+      lenis?.start();
+      window.removeEventListener('keydown', onKey);
+    };
+  }, [selected]);
 
   return (
-    <section className="psec">
-      <div className="wrap">
-        <div className="head">
-          <div className="t">Galeri Hasil Pasang</div>
-          <div className="e">Installation Gallery</div>
-        </div>
+    <section className="bg-white py-16 sm:py-24" aria-labelledby="product-gallery-title">
+      <div className="mx-auto w-full max-w-[1320px] px-5 sm:px-8 lg:px-10">
+        <Reveal className="mb-8 flex flex-wrap items-end justify-between gap-x-8 gap-y-4 sm:mb-12">
+          <div>
+            <h2 id="product-gallery-title" className="m-0 text-4xl font-bold leading-[1.05] tracking-[-0.02em] text-ink sm:text-5xl">
+              Galeri Hasil Pasang
+            </h2>
+            <p className="m-0 mt-3 text-base text-muted">Installation Gallery</p>
+          </div>
+          <Link href="/case" className={`inline-flex items-center gap-2 text-base font-semibold text-ink no-underline hover:text-accent ${FOCUS_RING}`}>
+            Lihat semua galeri
+            <ArrowRight className="size-5" strokeWidth={1.8} aria-hidden="true" />
+          </Link>
+        </Reveal>
 
-        {loading && (
-          <p style={{ color: 'var(--muted)', fontSize: '14px', marginTop: '24px' }}>
-            Memuat galeri...
+        {loading ? (
+          <p role="status" className="m-0 py-10 text-base text-muted">
+            Memuat galeri…
           </p>
-        )}
+        ) : null}
 
-        {error && (
-          <div style={{
-            marginTop: '24px',
-            padding: '16px',
-            background: '#fff0f0',
-            border: '1px solid rgba(229,62,62,.3)',
-            borderRadius: '8px',
-            color: '#c53030',
-            fontSize: '14px',
-          }}>
-            {error}
+        {error ? (
+          <div role="alert" className="max-w-xl rounded-xl border border-red-200 bg-red-50 px-5 py-4 text-red-800">
+            <p className="m-0 font-semibold">Galeri belum bisa dimuat</p>
+            <p className="m-0 mt-1 text-sm">{error} Muat ulang halaman, atau coba lagi beberapa saat.</p>
           </div>
-        )}
+        ) : null}
 
-        {!loading && !error && cases.length === 0 && (
-          <div style={{
-            marginTop: '24px',
-            padding: '40px 24px',
-            border: '1.5px dashed var(--line, #e6e6e6)',
-            borderRadius: '8px',
-            textAlign: 'center',
-            background: 'var(--alt, #f2f5fa)',
-          }}>
-            <div style={{ fontSize: '32px', marginBottom: '8px' }}>📷</div>
-            <div style={{ fontWeight: '700', fontSize: '16px', color: 'var(--ink, #333)' }}>
-              Segera Hadir
-            </div>
-            <div style={{ fontSize: '14px', color: 'var(--muted, #666)', marginTop: '4px' }}>
-              Foto hasil pemasangan sedang disiapkan oleh tim kami.
-            </div>
+        {!loading && !error && cases.length === 0 ? (
+          <div className="rounded-xl border border-dashed border-ink/25 bg-alt px-6 py-12 text-center">
+            <p className="m-0 text-lg font-semibold text-ink">Segera hadir</p>
+            <p className="m-0 mt-1 text-base text-muted">Foto hasil pemasangan sedang disiapkan oleh tim kami.</p>
           </div>
-        )}
+        ) : null}
 
-        {!loading && !error && cases.length > 0 && (
-          <div className="pd-gallery">
-            {cases.map((item, idx) => (
-              <button
-                key={item.id}
-                type="button"
-                className="pd-shot"
-                onClick={() => setSelected(item)}
-              >
-                <Image
-                  src={item.image || FALLBACK_IMAGE}
-                  alt={item.short_title}
-                  fill
-                  style={{ objectFit: 'cover' }}
-                  loading={idx < 4 ? 'eager' : 'lazy'}
-                />
-                {(item.vehicle || item.film_product) && (
-                  <div className="pd-shot-caption">
-                    {[
-                      item.vehicle ? `${item.vehicle.brand} ${item.vehicle.model}` : null,
-                      item.film_product?.name,
-                    ].filter(Boolean).join(' · ')}
-                  </div>
-                )}
-                <span className="zoom-hint" aria-hidden="true">
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2">
-                    <circle cx="11" cy="11" r="7" />
-                    <path d="m21 21-4.35-4.35M11 8v6M8 11h6" />
-                  </svg>
-                </span>
-              </button>
-            ))}
-          </div>
-        )}
+        {!loading && !error && cases.length > 0 ? (
+          <ul className="m-0 grid list-none grid-cols-2 gap-4 p-0 sm:gap-5 lg:grid-cols-4">
+            {cases.map((item, idx) => {
+              const caption = captionOf(item);
+              return (
+                <Reveal as="li" key={item.id} delay={(idx % 4) * 60} className="m-0">
+                  <button
+                    type="button"
+                    onClick={() => setSelected(item)}
+                    aria-label={`Perbesar foto: ${item.title}`}
+                    className={`group flex h-full w-full cursor-pointer flex-col overflow-hidden rounded-xl border border-line bg-white p-0 text-left transition-colors [font:inherit] hover:border-ink/30 ${FOCUS_RING}`}
+                  >
+                    <span className="relative block aspect-4/3 w-full overflow-hidden bg-alt">
+                      <Image
+                        src={item.image || FALLBACK_IMAGE}
+                        alt=""
+                        fill
+                        sizes="(max-width: 1024px) 50vw, 25vw"
+                        priority={idx < 4}
+                        className="object-cover transition-transform duration-500 motion-safe:group-hover:scale-[1.03]"
+                      />
+                      <span className="absolute right-2.5 top-2.5 inline-flex size-8 items-center justify-center rounded-full border border-line bg-white text-ink opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100 max-lg:opacity-100">
+                        <Expand className="size-4" strokeWidth={1.8} aria-hidden="true" />
+                      </span>
+                    </span>
+                    <span className="block flex-1 border-t border-line px-3.5 py-3 text-sm leading-snug text-ink sm:px-4">{caption || item.short_title}</span>
+                  </button>
+                </Reveal>
+              );
+            })}
+          </ul>
+        ) : null}
       </div>
 
-      {/* Lightbox — pakai class yang sama dengan galeri di halaman lain
-          supaya pengalaman melihat foto konsisten di seluruh situs. */}
-      {selected && (
-        <div className="lightbox" role="dialog" aria-modal="true" onClick={() => setSelected(null)}>
-          <button className="lightbox-close" onClick={() => setSelected(null)} aria-label="Tutup">
-            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2">
-              <path d="M18 6 6 18M6 6l12 12" />
-            </svg>
-          </button>
-          <div className="lightbox-inner" onClick={(e) => e.stopPropagation()}>
-            <Image
-              src={selected.image || FALLBACK_IMAGE}
-              alt={selected.title}
-              fill
-              style={{ objectFit: 'contain' }}
-            />
+      {selected ? (
+        <div role="dialog" aria-modal="true" aria-label={selected.title} className="fixed inset-0 z-110 flex flex-col bg-neutral-950/95 text-white" onClick={() => setSelected(null)}>
+          <div className="flex shrink-0 justify-end px-5 py-4 sm:px-8" onClick={(e) => e.stopPropagation()}>
+            <button
+              type="button"
+              onClick={() => setSelected(null)}
+              aria-label="Tutup"
+              autoFocus
+              className="inline-flex size-11 cursor-pointer items-center justify-center rounded-full border-0 bg-transparent text-white hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-white"
+            >
+              <X className="size-6" strokeWidth={1.8} aria-hidden="true" />
+            </button>
           </div>
-          <div className="lightbox-caption">
-            {selected.title}
-            {(selected.vehicle || selected.film_product) && (
-              <span className="lightbox-caption-sub">
-                {[
-                  selected.vehicle ? `${selected.vehicle.brand} ${selected.vehicle.model}` : null,
-                  selected.film_product?.name,
-                ].filter(Boolean).join(' · ')}
-              </span>
-            )}
+          <div className="relative min-h-0 flex-1 px-4 sm:px-16" onClick={(e) => e.stopPropagation()}>
+            <div className="relative size-full">
+              <Image src={selected.image || FALLBACK_IMAGE} alt={selected.title} fill sizes="100vw" className="object-contain" priority />
+            </div>
+          </div>
+          <div className="shrink-0 px-5 py-5 text-center sm:px-8" onClick={(e) => e.stopPropagation()}>
+            <p className="m-0 text-base leading-snug text-white sm:text-lg">{selected.title}</p>
+            {captionOf(selected) ? <p className="m-0 mt-1 text-sm text-white/70">{captionOf(selected)}</p> : null}
           </div>
         </div>
-      )}
+      ) : null}
     </section>
   );
 }

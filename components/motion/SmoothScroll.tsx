@@ -19,7 +19,17 @@ export default function SmoothScroll() {
     const touch = window.matchMedia('(pointer: coarse)').matches;
     if (reduce || touch) return;
 
-    const lenis = new Lenis({ lerp: 0.2, wheelMultiplier: 1.1 });
+    // Elemen yang punya area gulir sendiri (daftar pilihan, panel chat, dst.) dibiarkan menggulir sendiri; tanpa ini roda mouse
+    // di atasnya malah menggulir halaman. Cukup berlaku bila isinya memang lebih tinggi dari kotaknya.
+    const hasOwnScroll = (node: HTMLElement) => {
+      for (let el: HTMLElement | null = node; el && el !== document.body; el = el.parentElement) {
+        const overflowY = getComputedStyle(el).overflowY;
+        if ((overflowY === 'auto' || overflowY === 'scroll') && el.scrollHeight > el.clientHeight) return true;
+      }
+      return false;
+    };
+
+    const lenis = new Lenis({ lerp: 0.2, wheelMultiplier: 1.1, prevent: hasOwnScroll });
     window.__lenis = lenis;
 
     let frame = 0;

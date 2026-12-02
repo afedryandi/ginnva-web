@@ -1,111 +1,141 @@
 // components/layout/Header.tsx
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
+import Image from 'next/image';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import { ChevronDown, Menu } from 'lucide-react';
 import { NAV_ITEMS } from '@/config/site';
-import Image from 'next/image';
 import MobileDrawer from './MobileDrawer';
 
+// Navbar: transparan di atas hero gelap (beranda dan /brand), lalu putih dengan garis tipis 1px setelah halaman digulir; halaman lain langsung putih.
+// Tanpa bayangan dan tanpa efek kaca. Menu bercabang terbuka lewat hover maupun fokus keyboard. Kelas lama (.header, .nav, .brand, dst.) tidak
+// dipakai lagi; semuanya Tailwind dengan token warna proyek (accent, ink, line).
 export default function Header() {
   const [isScrolled, setIsScrolled] = useState(false);
-  const [isDrawerOpen, setIsDrawerOpen] = useState(false);
+  // Menu ponsel "terbuka di halaman X": begitu alamat berubah (tautan, tombol kembali) menu otomatis dianggap tertutup tanpa efek tambahan.
+  const [drawerPath, setDrawerPath] = useState<string | null>(null);
   const pathname = usePathname();
+  const isDrawerOpen = drawerPath === pathname;
+  const setIsDrawerOpen = (open: boolean) => setDrawerPath(open ? pathname : null);
 
-  // Halaman beranda (/) biasanya memiliki hero transparan, halaman lain solid
-  const isHomePage = pathname === '/' || pathname === '/brand';
+  const hasDarkHero = pathname === '/' || pathname === '/brand';
 
   useEffect(() => {
-    const handleScroll = () => {
-      if (window.scrollY > 60 || !isHomePage) {
-        setIsScrolled(true);
-      } else {
-        setIsScrolled(false);
-      }
-    };
+    const onScroll = () => setIsScrolled(window.scrollY > 60);
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
 
-    handleScroll(); // Jalankan sekali di awal
-    window.addEventListener('scroll', handleScroll, { passive: true });
-    return () => window.removeEventListener('scroll', handleScroll);
-  }, [isHomePage]);
 
-  const caretSvg = (
-    <svg className="caret" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4">
-      <path d="m6 9 6 6 6-6" />
-    </svg>
-  );
+  const transparent = hasDarkHero && !isScrolled;
 
   return (
     <>
-      <header className={`header ${isScrolled || !isHomePage ? 'solid' : ''} ${isScrolled ? 'scrolled' : ''}`} id="site-header">
-        <div className="wrap bar">
-          <Link href="/" className="brand">
-          <Image
-            src={isScrolled || !isHomePage ? '/image/ginnva-logo-red.webp' : '/image/ginnva-logo-white.webp'}
-            alt="Ginnva Shield Indonesia"
-            className="logo-main"
-            width={140}
-            height={40}
-            priority
-          />
+      <header
+        id="site-header"
+        className={`fixed inset-x-0 top-0 z-100 border-b transition-colors duration-300 ${
+          transparent ? 'border-transparent bg-transparent text-white' : 'border-line bg-white text-ink'
+        }`}
+      >
+        <div className="mx-auto flex h-16 w-full max-w-[1320px] items-center justify-between gap-4 whitespace-nowrap px-5 sm:px-8 lg:h-[72px] lg:gap-6 lg:px-10">
+          <Link
+            href="/"
+            aria-label="Ginnva Shield Indonesia, ke beranda"
+            className="shrink-0 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent"
+          >
+            <Image
+              src={transparent ? '/image/ginnva-logo-white.webp' : '/image/ginnva-logo-red.webp'}
+              alt=""
+              width={140}
+              height={40}
+              priority
+              className="h-8 w-auto lg:h-9"
+            />
           </Link>
 
-          <nav className="nav">
-            {NAV_ITEMS.map((item) => {
-              const isActive = pathname === item.href;
-              return (
-                <div key={item.label} className="item"> 
-                  {item.comingSoon ? (
-                    <span style={{ position: 'relative', cursor: 'default', opacity: 0.6, display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
-                      {item.label}
-                      <span style={{
-                        fontSize: '9px', fontWeight: '700', letterSpacing: '.06em',
-                        background: 'var(--accent)', color: '#fff',
-                        padding: '2px 6px', borderRadius: '4px',
-                        lineHeight: '1.4', textTransform: 'uppercase',
-                        verticalAlign: 'middle',
-                      }}>
-                        Soon
+          <nav aria-label="Menu utama" className="hidden lg:block">
+            <ul className="m-0 flex list-none items-center p-0 xl:gap-1">
+              {NAV_ITEMS.map((item) => {
+                const active = item.href === '/' ? pathname === '/' : pathname === item.href || (item.sub?.some((s) => s.href === pathname) ?? false);
+                const linkClass = `relative inline-flex h-11 items-center gap-1 px-3 text-[15px] font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-accent ${
+                  transparent ? 'text-white/85 hover:text-white' : 'text-muted hover:text-ink'
+                } ${active ? (transparent ? '!text-white' : '!text-ink') : ''}`;
+
+                return (
+                  <li key={item.label} className="group relative m-0">
+                    {item.comingSoon ? (
+                      <span className={`inline-flex h-11 cursor-default items-center gap-2 px-3 text-[15px] font-medium ${transparent ? 'text-white/60' : 'text-muted-2'}`}>
+                        {item.label}
+                        <span className="rounded-full bg-accent px-2 py-0.5 text-[11px] font-semibold leading-none text-white">Segera</span>
                       </span>
-                    </span>
-                  ) : (
-                    <Link 
-                      href={item.href}
-                      className={isActive ? 'on' : ''}
-                      target={item.blank ? '_blank' : undefined}
-                      rel={item.blank ? 'noopener noreferrer' : undefined}
-                    >
-                      {item.label}
-                      {item.sub && <> {caretSvg}</>}
-                    </Link>
-                  )}
-                  {item.sub && (
-                    <div className="dd">
-                      {item.sub.map((subItem) => (
-                        <Link key={subItem.label} href={subItem.href}>
-                          {subItem.label}
-                        </Link>
-                      ))}
-                    </div>
-                  )}
-                </div>
-              );
-            })}
+                    ) : (
+                      <Link
+                        href={item.href}
+                        target={item.blank ? '_blank' : undefined}
+                        rel={item.blank ? 'noopener noreferrer' : undefined}
+                        aria-current={active ? 'page' : undefined}
+                        className={linkClass}
+                      >
+                        {item.label}
+                        {item.sub ? (
+                          <ChevronDown
+                            className="size-4 transition-transform duration-200 group-focus-within:rotate-180 group-hover:rotate-180"
+                            strokeWidth={1.8}
+                            aria-hidden="true"
+                          />
+                        ) : null}
+                        {/* Garis aktif 2px di bawah tautan; warna aksen dipakai hanya di sini dan di tombol. */}
+                        <span
+                          aria-hidden="true"
+                          className={`pointer-events-none absolute inset-x-3 bottom-1 h-0.5 rounded-full bg-accent transition-opacity ${active ? 'opacity-100' : 'opacity-0'}`}
+                        />
+                      </Link>
+                    )}
+
+                    {item.sub ? (
+                      <div className="invisible absolute left-0 top-full z-10 pt-2 opacity-0 transition-opacity duration-150 group-focus-within:visible group-focus-within:opacity-100 group-hover:visible group-hover:opacity-100">
+                        <ul className="m-0 min-w-60 list-none rounded-xl border border-line bg-white p-2 text-ink">
+                          {item.sub.map((sub) => (
+                            <li key={sub.label} className="m-0">
+                              <Link
+                                href={sub.href}
+                                aria-current={pathname === sub.href ? 'page' : undefined}
+                                className={`block rounded-lg px-3 py-2.5 text-[15px] transition-colors hover:bg-alt focus-visible:bg-alt focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-accent ${
+                                  pathname === sub.href ? 'font-semibold text-ink' : 'text-muted hover:text-ink'
+                                }`}
+                              >
+                                {sub.label}
+                              </Link>
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    ) : null}
+                  </li>
+                );
+              })}
+            </ul>
           </nav>
 
-          <div className="header-right"> 
-            {/* <Link href="../ginnva-web/index.html" title="Sistem Toko">
-              <svg className="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
-                <circle cx="12" cy="8" r="4" />
-                <path d="M4 21c0-4 3.6-6 8-6s8 2 8 6" />
-              </svg>
+          <div className="flex items-center gap-2">
+            <Link
+              href="/quote"
+              className="hidden h-11 items-center rounded-full bg-accent px-6 text-[15px] font-semibold text-white transition-colors hover:bg-accent/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent lg:inline-flex"
+            >
+              Minta penawaran
             </Link>
-            */}
-            <button className="hamburger" onClick={() => setIsDrawerOpen(true)} aria-label="Menu">
-              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                <path d="M3 6h18M3 12h18M3 18h18" />
-              </svg>
+            <button
+              type="button"
+              onClick={() => setIsDrawerOpen(true)}
+              aria-label="Buka menu"
+              aria-expanded={isDrawerOpen}
+              aria-controls="mobile-menu"
+              className="-mr-2 inline-flex size-11 cursor-pointer items-center justify-center rounded-full border-0 bg-transparent text-inherit focus-visible:outline-2 focus-visible:outline-accent lg:hidden"
+            >
+              <Menu className="size-6" strokeWidth={1.8} aria-hidden="true" />
             </button>
           </div>
         </div>

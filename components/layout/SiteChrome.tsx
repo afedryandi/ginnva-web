@@ -24,7 +24,8 @@ export default function SiteChrome({ children }: { children: React.ReactNode }) 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', minHeight: '100vh' }}>
       <Header />
-      <main style={{ flex: '1 0 auto' }}>{children}</main>
+      {/* Bukan <main>: setiap halaman sudah memegang <main>-nya sendiri, dan <main> di dalam <main> tidak valid (hanya satu landmark utama per halaman). */}
+      <div style={{ flex: '1 0 auto' }}>{children}</div>
       <Footer />
       <ChatWidget />
     </div>

@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
+import ModalBehavior from '@/components/shared/ModalBehavior';
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'https://api.ginnva.id';
 
@@ -104,6 +105,7 @@ export default function PartnerSignupBar({ hasReferralCode }: { hasReferralCode:
 
       {open && (
         <div className="quote-modal" role="dialog" aria-modal="true" aria-labelledby="become-partner-title">
+          <ModalBehavior onClose={closeModal} />
           <div className="quote-modal__backdrop" onClick={closeModal} />
           <div className="quote-modal__panel">
             <button type="button" className="quote-modal__close" onClick={closeModal} aria-label="Tutup formulir">
@@ -174,15 +176,15 @@ export default function PartnerSignupBar({ hasReferralCode }: { hasReferralCode:
                   <div className="grid">
                     <div className="fld full">
                       <label htmlFor="bp-name">Nama <span style={{ color: '#c0392b' }}>*</span></label>
-                      <input id="bp-name" value={form.name} onChange={set('name')} placeholder="Nama lengkap" required />
+                      <input id="bp-name" name="name" autoComplete="name" value={form.name} onChange={set('name')} placeholder="Nama lengkap" required />
                     </div>
                     <div className="fld full">
                       <label htmlFor="bp-phone">No. WhatsApp <span style={{ color: '#c0392b' }}>*</span></label>
-                      <input id="bp-phone" value={form.phone} onChange={set('phone')} placeholder="08xxxxxxxxxx" inputMode="tel" required />
+                      <input id="bp-phone" name="tel" type="tel" autoComplete="tel" value={form.phone} onChange={set('phone')} placeholder="08xxxxxxxxxx" inputMode="tel" required />
                     </div>
                     <div className="fld full">
                       <label htmlFor="bp-email">Email (opsional)</label>
-                      <input id="bp-email" type="email" value={form.email} onChange={set('email')} placeholder="nama@email.com" />
+                      <input id="bp-email" name="email" type="email" autoComplete="email" spellCheck={false} value={form.email} onChange={set('email')} placeholder="nama@email.com" />
                     </div>
                     <div className="fld">
                       <label htmlFor="bp-brand">Merek Kendaraan tempat Anda bekerja <span style={{ color: '#c0392b' }}>*</span></label>
@@ -202,7 +204,7 @@ export default function PartnerSignupBar({ hasReferralCode }: { hasReferralCode:
                     style={{ width: '100%', fontWeight: 700, opacity: submitting ? 0.7 : 1 }}
                     disabled={!isValid || submitting}
                   >
-                    {submitting ? 'Mendaftarkan...' : 'DAFTAR & DAPATKAN LINK REFERRAL'}
+                    {submitting ? 'Mendaftarkan…' : 'DAFTAR & DAPATKAN LINK REFERRAL'}
                   </button>
                 </form>
               )}

@@ -2,6 +2,9 @@
 
 import React, { useEffect, useState } from 'react';
 import Image from 'next/image';
+import Link from 'next/link';
+import { ArrowRight, ArrowUpRight } from 'lucide-react';
+import Reveal from '@/components/motion/Reveal';
 import Pagination from '@/components/shared/Pagination';
 
 const PER_PAGE = 9;
@@ -17,17 +20,29 @@ interface NewsItem {
 }
 
 const baseUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000';
-
 const FALLBACK_IMAGE = '/image/image-coming-soon.webp';
+const FOCUS_RING = 'focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent';
 
 function formatDate(dateString: string | null): string {
   if (!dateString) return '';
-  const date = new Date(dateString);
-  return date.toLocaleDateString('id-ID', {
-    day: '2-digit',
-    month: 'short',
-    year: 'numeric',
-  });
+  return new Date(dateString).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' });
+}
+
+// Kalau source_url diisi, berita dianggap "link keluar" (buka tab baru) supaya admin tetap bisa memasang berita yang cuma menaut ke artikel asli
+// tanpa menulis ulang. Selain itu, buka halaman detail /news/[slug].
+function NewsLink({ item, className, children }: { item: NewsItem; className: string; children: React.ReactNode }) {
+  if (item.source_url) {
+    return (
+      <a href={item.source_url} target="_blank" rel="noopener noreferrer" className={className}>
+        {children}
+      </a>
+    );
+  }
+  return (
+    <Link href={`/news/${item.slug}`} className={className}>
+      {children}
+    </Link>
+  );
 }
 
 export default function NewsGrid() {
@@ -45,9 +60,7 @@ export default function NewsGrid() {
         if (!res.ok || !json.success) {
           throw new Error(json.message || 'Gagal memuat data berita.');
         }
-        if (!cancelled) {
-          setNews(json.data as NewsItem[]);
-        }
+        if (!cancelled) setNews(json.data as NewsItem[]);
       })
       .catch((err: Error) => {
         if (!cancelled) setError(err.message || 'Terjadi kesalahan koneksi ke server.');
@@ -61,126 +74,97 @@ export default function NewsGrid() {
     };
   }, []);
 
+  const [hero, ...rest] = news;
+  const totalPages = Math.ceil(rest.length / PER_PAGE);
+  const pageItems = rest.slice((page - 1) * PER_PAGE, page * PER_PAGE);
+
   return (
-    <section className="psec">
-      <div className="wrap">
-        {loading && (
-          <p style={{ color: 'var(--muted)', fontSize: '14px', padding: '0 4px' }}>
-            Memuat berita...
+    <section className="bg-white py-16 sm:py-24" aria-label="Daftar berita">
+      <div className="mx-auto w-full max-w-[1320px] px-5 sm:px-8 lg:px-10">
+        {loading ? (
+          <p role="status" className="m-0 py-16 text-center text-base text-muted">
+            Memuat berita…
           </p>
-        )}
+        ) : null}
 
-        {error && (
-          <div
-            className="book-ok show"
-            style={{
-              display: 'block',
-              background: '#fff0f0',
-              borderColor: 'rgba(229,62,62,.3)',
-              color: '#c53030',
-            }}
-          >
-            {error}
+        {error ? (
+          <div role="alert" className="mx-auto max-w-xl rounded-xl border border-red-200 bg-red-50 px-5 py-4 text-base text-red-800">
+            <p className="m-0 font-semibold">Berita belum bisa dimuat</p>
+            <p className="m-0 mt-1 text-sm">{error} Muat ulang halaman, atau coba lagi beberapa saat.</p>
           </div>
-        )}
+        ) : null}
 
-        {!loading && !error && news.length === 0 && (
-          <p style={{ color: 'var(--muted)', fontSize: '14px', padding: '0 4px' }}>
-            Belum ada berita yang dipublikasikan.
-          </p>
-        )}
+        {!loading && !error && news.length === 0 ? (
+          <p className="m-0 py-16 text-center text-base text-muted">Belum ada berita yang dipublikasikan.</p>
+        ) : null}
 
-        {!loading && !error && news.length > 0 && (() => {
-          // Kalau source_url diisi, berita dianggap "link keluar" —
-          // perilaku ini sengaja dipertahankan dari hardcode lama,
-          // supaya admin tetap bisa posting berita yang cuma nge-link
-          // ke artikel asli (mis. di ginnvafilm.com) tanpa nulis ulang.
-          const [hero, ...rest] = news;
-          const heroHref = hero.source_url || `/news/${hero.slug}`;
-          const heroExternal = Boolean(hero.source_url);
-          const totalPages = Math.ceil(rest.length / PER_PAGE);
-          const pageItems = rest.slice((page - 1) * PER_PAGE, page * PER_PAGE);
-
-          return (
-            <>
-              {/* Berita terbaru sebagai hero */}
-              <a
-                className="news-hero"
-                href={heroHref}
-                target={heroExternal ? '_blank' : undefined}
-                rel={heroExternal ? 'noopener noreferrer' : undefined}
-              >
-                <div className="hero-pic">
+        {hero ? (
+          <>
+            {/* Berita terbaru */}
+            <Reveal>
+              <NewsLink item={hero} className={`group grid gap-6 border-b border-line pb-12 text-ink no-underline sm:gap-8 lg:grid-cols-12 lg:gap-12 lg:pb-16 ${FOCUS_RING}`}>
+                <span className="relative block aspect-16/10 overflow-hidden rounded-xl border border-line bg-alt lg:col-span-7">
                   <Image
                     src={hero.cover_image || FALLBACK_IMAGE}
-                    alt={hero.title}
-                    width={760}
-                    height={450}
-                    style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+                    alt=""
+                    fill
                     priority
+                    sizes="(max-width: 1024px) 100vw, 760px"
+                    className="object-cover transition-transform duration-500 motion-safe:group-hover:scale-[1.03]"
                   />
-                </div>
-                <div className="hero-body">
-                  <div className="hero-kicker">
-                    <span className="k-label">Terbaru</span>
-                    <span className="k-date">{formatDate(hero.published_at)}</span>
-                  </div>
-                  <div className="hero-title">{hero.title}</div>
-                  {hero.excerpt && <p className="hero-excerpt">{hero.excerpt}</p>}
-                  <span className="hero-readmore">
-                    Baca selengkapnya
-                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4">
-                      <path d="M5 12h14M13 6l6 6-6 6" />
-                    </svg>
+                </span>
+                <span className="flex flex-col justify-center lg:col-span-5">
+                  <span className="flex items-center gap-3 text-sm text-muted">
+                    <span className="rounded-full bg-accent px-3 py-1 text-xs font-semibold text-white">Terbaru</span>
+                    <time>{formatDate(hero.published_at)}</time>
                   </span>
-                </div>
-              </a>
+                  <span className="mt-4 block text-3xl font-bold leading-tight tracking-[-0.02em] sm:text-4xl">{hero.title}</span>
+                  {hero.excerpt ? <span className="mt-4 line-clamp-4 block text-base leading-relaxed text-muted sm:text-lg">{hero.excerpt}</span> : null}
+                  <span className="mt-6 inline-flex items-center gap-2 text-base font-semibold text-accent">
+                    {hero.source_url ? 'Buka artikel' : 'Baca selengkapnya'}
+                    {hero.source_url ? (
+                      <ArrowUpRight className="size-5 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" strokeWidth={1.8} aria-hidden="true" />
+                    ) : (
+                      <ArrowRight className="size-5 transition-transform group-hover:translate-x-1" strokeWidth={1.8} aria-hidden="true" />
+                    )}
+                  </span>
+                </span>
+              </NewsLink>
+            </Reveal>
 
-              {rest.length > 0 && (
-                <>
-                  <div className="news-divider">
-                    <span className="lbl">Semua Berita</span>
-                  </div>
+            {rest.length > 0 ? (
+              <>
+                <h2 className="m-0 mb-8 mt-14 text-2xl font-bold tracking-[-0.01em] text-ink sm:mt-16 sm:text-3xl">Semua berita</h2>
 
-                  <div className="news-grid">
-                    {pageItems.map((item, idx) => {
-                      const href = item.source_url || `/news/${item.slug}`;
-                      const isExternal = Boolean(item.source_url);
+                <ul className="m-0 grid list-none grid-cols-1 gap-x-6 gap-y-10 p-0 sm:grid-cols-2 lg:grid-cols-3">
+                  {pageItems.map((item, idx) => (
+                    <Reveal as="li" key={item.id} delay={(idx % 3) * 60} className="m-0">
+                      <NewsLink item={item} className={`group flex h-full flex-col text-ink no-underline ${FOCUS_RING}`}>
+                        <span className="relative block aspect-16/10 overflow-hidden rounded-xl border border-line bg-alt">
+                          <Image
+                            src={item.cover_image || FALLBACK_IMAGE}
+                            alt=""
+                            fill
+                            sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
+                            className="object-cover transition-transform duration-500 motion-safe:group-hover:scale-[1.03]"
+                          />
+                        </span>
+                        <time className="mt-4 block text-sm text-muted">{formatDate(item.published_at)}</time>
+                        <span className="mt-1.5 flex items-start gap-2 text-lg font-semibold leading-snug">
+                          <span className="group-hover:text-accent">{item.title}</span>
+                          {item.source_url ? <ArrowUpRight className="mt-1 size-4 shrink-0 text-muted" strokeWidth={1.8} aria-label="Buka di tab baru" /> : null}
+                        </span>
+                        {item.excerpt ? <span className="mt-2 line-clamp-3 block text-base leading-relaxed text-muted">{item.excerpt}</span> : null}
+                      </NewsLink>
+                    </Reveal>
+                  ))}
+                </ul>
 
-                      return (
-                        <a
-                          key={item.id}
-                          className="ncard"
-                          href={href}
-                          target={isExternal ? '_blank' : undefined}
-                          rel={isExternal ? 'noopener noreferrer' : undefined}
-                        >
-                          <div className="pic">
-                            <Image
-                              src={item.cover_image || FALLBACK_IMAGE}
-                              alt={item.title}
-                              width={400}
-                              height={250}
-                              style={{ width: '100%', height: '100%', objectFit: 'cover' }}
-                              priority={idx < 3}
-                            />
-                          </div>
-                          <div className="b">
-                            <div className="d">{formatDate(item.published_at)}</div>
-                            <div className="t">{item.title}</div>
-                            {item.excerpt && <p className="ncard-excerpt">{item.excerpt}</p>}
-                          </div>
-                        </a>
-                      );
-                    })}
-                  </div>
-
-                  <Pagination page={page} totalPages={totalPages} onChange={setPage} />
-                </>
-              )}
-            </>
-          );
-        })()}
+                <Pagination page={page} totalPages={totalPages} onChange={setPage} />
+              </>
+            ) : null}
+          </>
+        ) : null}
       </div>
     </section>
   );

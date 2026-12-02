@@ -2,8 +2,6 @@ import React from 'react';
 import { Metadata } from 'next';
 import { seoDefaults, SITE_URL } from '@/config/seo';
 import { notFound } from 'next/navigation';
-import Link from 'next/link';
-import NewsDetailBanner from '@/components/news/NewsDetailBanner';
 import NewsDetailContent from '@/components/news/NewsDetailContent';
 import JsonLd from '@/components/seo/JsonLd';
 
@@ -132,16 +130,6 @@ export default async function NewsDetailPage({ params }: PageProps) {
   return (
     <main data-page="news-detail" data-nav="brand">
       <JsonLd data={articleSchema} />
-      <NewsDetailBanner title={news.title} coverImage={news.cover_image} />
-
-      <div className="crumb-bar">
-        <div className="wrap">
-          <Link href="/news">Berita</Link>
-          <span className="sep">/</span>
-          <span>{news.title}</span>
-        </div>
-      </div>
-
       <NewsDetailContent
         title={news.title}
         publishedAt={news.published_at}

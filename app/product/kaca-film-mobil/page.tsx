@@ -91,7 +91,12 @@ export default function KacaFilmMobilPage() {
         title="Ginnva Premium Car Window Film" 
         subTitle="KACA FILM MOBIL PERFORMA TINGGI"
         description="Kaca Film Mobil Ginnva menggunakan teknologi pelapisan Magnetron Sputtering Multi-Layer dan Nano-Ceramic tingkat lanjut. Tersedia dalam berbagai seri mulai dari Bi-silver Sputtering (garansi 10 tahun) hingga Nano-Ceramic (garansi 8 tahun). Semua seri memberikan perlindungan UV hingga 99%, penolakan panas inframerah superior, dan kejernihan optik tinggi — tanpa mengganggu sinyal GPS maupun e-Toll."
-        imgUrl="/image/product/car-window-film.webp" 
+        imgUrl="/image/product/car-window-film.webp"
+        highlights={[
+          { value: '99%', label: 'Sinar UV diblokir' },
+          { value: '61%', label: 'Total energi matahari ditolak (seri A70)' },
+          { value: '10 tahun', label: 'Garansi hingga (seri A70)' },
+        ]}
       />
       <ProductSpecs columns={columnsData} rows={rowsData} />
       <ProductGalleryDynamic productType="window_film" />
