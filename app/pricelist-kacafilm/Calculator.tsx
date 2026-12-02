@@ -483,6 +483,10 @@ export default function Calculator() {
           </dl>
 
           <div className="mt-6 border-t border-line pt-5">
+            <button type="button" onClick={resetForm} className={`${BTN_OUTLINE} mb-5`}>
+              Reset
+            </button>
+
             <Field id="pl-booking" label="Nomor booking (opsional)">
               <input
                 id="pl-booking"
@@ -491,7 +495,7 @@ export default function Calculator() {
                 autoCapitalize="characters"
                 spellCheck={false}
                 className={INPUT}
-                placeholder="Isi untuk menempelkan harga ke invoice booking"
+                placeholder="Contoh: BKG-202612-AB12"
                 value={bookingNumber}
                 onChange={(e) => setBookingNumber(e.target.value)}
               />
@@ -517,15 +521,11 @@ export default function Calculator() {
               </div>
             ) : null}
 
-            <button type="button" onClick={handleSendInvoice} disabled={sendingInvoice} className={BTN_PRIMARY}>
+            <button type="button" onClick={handleSendInvoice} disabled={sendingInvoice} className={`${BTN_PRIMARY} mt-4`}>
               {sendingInvoice ? <Loader2 className="size-5 animate-spin" strokeWidth={1.8} aria-hidden="true" /> : null}
               {sendingInvoice ? 'Mengirim…' : 'Kirim ke Admin Panel'}
             </button>
           </div>
-
-          <button type="button" onClick={resetForm} className={BTN_OUTLINE}>
-            Reset
-          </button>
         </>
       ) : null}
     </Shell>
@@ -536,7 +536,7 @@ export default function Calculator() {
 const FOCUS_RING = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent';
 const INPUT = `block h-12 w-full rounded-lg border border-ink/25 bg-white px-3.5 text-base text-ink placeholder:text-muted-2 focus:border-ink disabled:cursor-not-allowed disabled:bg-alt disabled:text-muted-2 ${FOCUS_RING}`;
 const BTN_PRIMARY = `inline-flex h-12 w-full cursor-pointer items-center justify-center gap-2 rounded-full border-0 bg-accent px-6 text-base font-semibold text-white transition-colors [font:inherit] hover:bg-accent/90 disabled:cursor-not-allowed disabled:opacity-60 ${FOCUS_RING}`;
-const BTN_OUTLINE = `mt-3 inline-flex h-12 w-full cursor-pointer items-center justify-center rounded-full border border-ink/25 bg-white px-6 text-base font-semibold text-ink transition-colors [font:inherit] hover:border-ink ${FOCUS_RING}`;
+const BTN_OUTLINE = `inline-flex h-12 w-full cursor-pointer items-center justify-center rounded-full border border-ink/25 bg-white px-6 text-base font-semibold text-ink transition-colors [font:inherit] hover:border-ink ${FOCUS_RING}`;
 
 function Heading() {
   return (
