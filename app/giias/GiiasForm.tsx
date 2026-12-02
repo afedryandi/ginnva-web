@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
+import ModalBehavior from '@/components/shared/ModalBehavior';
 
 // Endpoint Google Apps Script Web App (bukan Google Sheets API) — cara paling
 // simpel untuk nulis langsung ke satu Google Sheet tanpa perlu backend
@@ -73,6 +74,7 @@ export default function GiiasForm() {
   const [referralCode, setReferralCode] = useState('');
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- kode referral dibaca dari URL browser setelah hidrasi (hindari mismatch SSR)
     setReferralCode(readReferralCodeFromUrl());
   }, []);
 
@@ -142,6 +144,7 @@ export default function GiiasForm() {
           berikutnya tanpa reload halaman, cukup tutup popup ini. */}
       {done && (
         <div className="quote-modal" role="dialog" aria-modal="true" aria-labelledby="giias-success-title">
+          <ModalBehavior onClose={() => setDone(false)} />
           <div className="quote-modal__backdrop" onClick={() => setDone(false)} />
           <div className="quote-modal__panel">
             <button
@@ -167,11 +170,11 @@ export default function GiiasForm() {
       <div className="grid">
         <div className="fld full">
           <label htmlFor="giias-name">Nama</label>
-          <input id="giias-name" value={form.name} onChange={set('name')} placeholder="Nama lengkap" required />
+          <input id="giias-name" name="name" autoComplete="name" value={form.name} onChange={set('name')} placeholder="Nama lengkap" required />
         </div>
         <div className="fld full">
           <label htmlFor="giias-whatsapp">WhatsApp</label>
-          <input id="giias-whatsapp" value={form.whatsapp} onChange={set('whatsapp')} placeholder="08xxxxxxxxxx" inputMode="tel" required />
+          <input id="giias-whatsapp" name="tel" type="tel" autoComplete="tel" value={form.whatsapp} onChange={set('whatsapp')} placeholder="08xxxxxxxxxx" inputMode="tel" required />
         </div>
         <div className="fld">
           <label htmlFor="giias-brand">Merek Mobil</label>
@@ -218,7 +221,7 @@ export default function GiiasForm() {
         style={{ width: '100%', fontWeight: 700, opacity: submitting ? 0.7 : 1 }}
         disabled={!isValid || submitting}
       >
-        {submitting ? 'Mengirim...' : 'KLAIM SEKARANG'}
+        {submitting ? 'Mengirim…' : 'KLAIM SEKARANG'}
       </button>
       </form>
     </>

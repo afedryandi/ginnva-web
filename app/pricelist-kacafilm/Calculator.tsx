@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useEffect, useMemo, useState, useCallback } from 'react';
+import { Check, ChevronDown, Loader2 } from 'lucide-react';
 
 // Backend production (api.ginnva.id), sama seperti halaman lain di situs ini.
 // Sebelumnya menunjuk ke server DEV (api-dev.ginnva.id), yang ikut mati saat server lama berhenti (2026-11-21).
@@ -89,7 +90,8 @@ export default function Calculator() {
 
   // Invoice draf di admin panel dari isian ini (nama pelanggan dan plat dilengkapi staf di panel).
   const [sendingInvoice, setSendingInvoice] = useState(false);
-  const [invoiceResult, setInvoiceResult] = useState<{ nomor: string; total: number } | null>(null);
+  const [bookingNumber, setBookingNumber] = useState('');
+  const [invoiceResult, setInvoiceResult] = useState<{ nomor: string; total: number; booking?: string; pelanggan?: string } | null>(null);
   const [invoiceError, setInvoiceError] = useState<string | null>(null);
 
   // ---- Restore sesi dari localStorage (tahan reload, tetap ikut expiry 8 jam sisi server) ----
@@ -309,6 +311,7 @@ export default function Calculator() {
     setCarSqm(null);
     setProduk({ depan: '', samping: '', belakang: '', sunroof: '' });
     setDiskon(0);
+    setBookingNumber('');
     setInvoiceResult(null);
     setInvoiceError(null);
   };
@@ -327,11 +330,11 @@ export default function Calculator() {
     setInvoiceResult(null);
 
     try {
-      const res = await apiFetch<{ invoice_number: string; total: number }>('/invoice', token, {
+      const res = await apiFetch<{ invoice_number: string; total: number; booking_number?: string; customer_name?: string }>('/invoice', token, {
         method: 'POST',
-        body: JSON.stringify({ brand: merek, tipe, produk, diskon }),
+        body: JSON.stringify({ brand: merek, tipe, produk, diskon, booking_number: bookingNumber.trim() || undefined }),
       });
-      setInvoiceResult({ nomor: res.invoice_number, total: res.total });
+      setInvoiceResult({ nomor: res.invoice_number, total: res.total, booking: res.booking_number, pelanggan: res.customer_name });
     } catch (err) {
       const e = err as Error & { status?: number };
 
@@ -348,155 +351,225 @@ export default function Calculator() {
 
   // ---- Belum siap cek sesi (hindari flash tombol login) ----
   if (!authChecked) {
-    return <Shell><p style={styles.muted}>Memuat…</p></Shell>;
+    return (
+      <Shell>
+        <p role="status" className="m-0 text-base text-muted">Memuat…</p>
+      </Shell>
+    );
   }
 
   // ---- Belum login ----
   if (!token) {
     return (
       <Shell>
-        <h1 style={styles.h1}>PRICE LIST KACA FILM</h1>
-        <form onSubmit={handleLoginSubmit}>
-          <label style={styles.label}>Username</label>
-          <input
-            type="text"
-            autoComplete="username"
-            required
-            style={styles.select}
-            value={loginForm.username}
-            onChange={(e) => setLoginForm((prev) => ({ ...prev, username: e.target.value }))}
-          />
+        <Heading />
+        <form onSubmit={handleLoginSubmit} className="mt-6">
+          <Field id="pl-username" label="Username">
+            <input
+              id="pl-username"
+              type="text"
+              autoComplete="username"
+              required
+              className={INPUT}
+              value={loginForm.username}
+              onChange={(e) => setLoginForm((prev) => ({ ...prev, username: e.target.value }))}
+            />
+          </Field>
 
-          <label style={styles.label}>Password</label>
-          <input
-            type="password"
-            autoComplete="current-password"
-            required
-            style={styles.select}
-            value={loginForm.password}
-            onChange={(e) => setLoginForm((prev) => ({ ...prev, password: e.target.value }))}
-          />
+          <Field id="pl-password" label="Password" className="mt-4">
+            <input
+              id="pl-password"
+              type="password"
+              autoComplete="current-password"
+              required
+              className={INPUT}
+              value={loginForm.password}
+              onChange={(e) => setLoginForm((prev) => ({ ...prev, password: e.target.value }))}
+            />
+          </Field>
 
-          <button type="submit" disabled={loggingIn} style={styles.loginButton}>
+          <button type="submit" disabled={loggingIn} className={`${BTN_PRIMARY} mt-6`}>
+            {loggingIn ? <Loader2 className="size-5 animate-spin" strokeWidth={1.8} aria-hidden="true" /> : null}
             {loggingIn ? 'Memproses…' : 'Login'}
           </button>
         </form>
 
-        {authError && <div style={styles.error}>{authError}</div>}
+        {authError ? <ErrorBox>{authError}</ErrorBox> : null}
       </Shell>
     );
   }
 
   return (
     <Shell>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
-        <h1 style={styles.h1}>PRICE LIST KACA FILM</h1>
-        <button onClick={handleLogout} style={styles.linkButton}>Keluar</button>
+      <div className="flex items-start justify-between gap-4">
+        <Heading />
+        <button type="button" onClick={handleLogout} className={`shrink-0 cursor-pointer border-0 bg-transparent p-1 text-sm text-muted underline underline-offset-4 [font:inherit] hover:text-ink ${FOCUS_RING}`}>
+          Keluar
+        </button>
       </div>
 
-      {dataError && <div style={styles.error}>{dataError}</div>}
-      {dataLoading && <p style={styles.muted}>Memuat data…</p>}
+      {dataError ? <ErrorBox>{dataError}</ErrorBox> : null}
+      {dataLoading ? <p role="status" className="m-0 mt-6 text-base text-muted">Memuat data…</p> : null}
 
-      {!dataLoading && (
+      {!dataLoading ? (
         <>
-          <label style={styles.label}>Merek Mobil</label>
-          <Combobox
-            value={merek}
-            options={brands}
-            placeholder="Ketik atau pilih merek"
-            onChange={setMerek}
-          />
+          <div className="mt-6 grid gap-4">
+            <Field id="pl-merek" label="Merek mobil">
+              <Combobox id="pl-merek" value={merek} options={brands} placeholder="Ketik atau pilih merek" onChange={setMerek} />
+            </Field>
 
-          <label style={styles.label}>Tipe Mobil</label>
-          <Combobox
-            value={tipe}
-            options={tipeList}
-            disabled={!merek || tipeLoading}
-            placeholder={tipeLoading ? 'Memuat…' : merek ? 'Ketik atau pilih tipe' : 'Pilih merek dulu'}
-            onChange={setTipe}
-          />
-
-          {carLoading && <p style={styles.muted}>Memuat ukuran…</p>}
-
-          {(Object.keys(PRODUCT_OPTIONS) as Posisi[]).map((posisi) => (
-            <React.Fragment key={posisi}>
-              <label style={styles.label}>{POSISI_LABEL[posisi]}</label>
-              <div style={styles.row}>
-                <select
-                  style={styles.select}
-                  value={produk[posisi]}
-                  disabled={!carSqm || (posisi === 'sunroof' && noSunroof)}
-                  onChange={(e) => setProduk((prev) => ({ ...prev, [posisi]: e.target.value }))}
-                >
-                  <option value="">Pilih produk</option>
-                  {PRODUCT_OPTIONS[posisi].map((p) => (
-                    <option key={p} value={p}>{p}</option>
-                  ))}
-                </select>
-                <span style={{ ...styles.hargaPosisi, ...(hargaPerPosisi[posisi] > 0 ? styles.hargaPosisiFilled : {}) }}>
-                  {rupiah(hargaPerPosisi[posisi])}
-                </span>
-              </div>
-            </React.Fragment>
-          ))}
-
-          {noSunroof && <div style={styles.hint}>Mobil ini tidak punya Sun Roof.</div>}
-
-          <label style={styles.label}>Diskon (%)</label>
-          <input
-            type="number"
-            min={0}
-            max={100}
-            style={styles.select}
-            placeholder="0"
-            value={diskon === 0 ? '' : diskon}
-            onChange={(e) => setDiskon(Math.min(100, Math.max(0, Number(e.target.value) || 0)))}
-          />
-
-          <div style={styles.summary}>
-            <Row label="Sub Total" value={rupiah(subtotal)} muted />
-            <Row label="Diskon" value={`${diskon}% (${rupiah(diskonRupiah)})`} muted />
-            <Row label="Total" value={rupiah(total)} total />
+            <Field id="pl-tipe" label="Tipe mobil">
+              <Combobox
+                id="pl-tipe"
+                value={tipe}
+                options={tipeList}
+                disabled={!merek || tipeLoading}
+                placeholder={tipeLoading ? 'Memuat…' : merek ? 'Ketik atau pilih tipe' : 'Pilih merek dulu'}
+                onChange={setTipe}
+              />
+            </Field>
           </div>
 
-          <div style={styles.invoiceBox}>
-            {invoiceError && <div style={styles.error}>{invoiceError}</div>}
+          {carLoading ? <p role="status" className="m-0 mt-4 text-sm text-muted">Memuat ukuran…</p> : null}
 
-            {invoiceResult && (
-              <div style={styles.success}>
-                Invoice draf <strong>{invoiceResult.nomor}</strong> ({rupiah(invoiceResult.total)}) sudah dibuat di admin panel, menu Invoice. Lengkapi nama pelanggan dan plat di sana.
+          {/* Produk per posisi kaca: harga tiap baris muncul setelah mobil dan produk dipilih. */}
+          <div className="mt-6 border-t border-ink/15">
+            {(Object.keys(PRODUCT_OPTIONS) as Posisi[]).map((posisi) => (
+              <div key={posisi} className="border-b border-line py-4">
+                <label htmlFor={`pl-${posisi}`} className="mb-2 block text-sm font-medium text-ink">
+                  {POSISI_LABEL[posisi]}
+                </label>
+                <div className="flex items-center gap-3">
+                  <select
+                    id={`pl-${posisi}`}
+                    className={`${INPUT} min-w-0 flex-1`}
+                    value={produk[posisi]}
+                    disabled={!carSqm || (posisi === 'sunroof' && noSunroof)}
+                    onChange={(e) => setProduk((prev) => ({ ...prev, [posisi]: e.target.value }))}
+                  >
+                    <option value="">Pilih produk</option>
+                    {PRODUCT_OPTIONS[posisi].map((p) => (
+                      <option key={p} value={p}>{p}</option>
+                    ))}
+                  </select>
+                  <span className={`w-28 shrink-0 text-right text-base tabular-nums ${hargaPerPosisi[posisi] > 0 ? 'font-semibold text-ink' : 'text-muted-2'}`}>
+                    {rupiah(hargaPerPosisi[posisi])}
+                  </span>
+                </div>
               </div>
-            )}
+            ))}
+          </div>
 
-            <button onClick={handleSendInvoice} disabled={sendingInvoice} style={{ ...styles.loginButton, opacity: sendingInvoice ? 0.7 : 1 }}>
+          {noSunroof ? <p className="m-0 mt-3 text-sm text-muted">Mobil ini tidak punya Sun Roof.</p> : null}
+
+          <Field id="pl-diskon" label="Diskon (%)" className="mt-5">
+            <input
+              id="pl-diskon"
+              type="number"
+              inputMode="decimal"
+              min={0}
+              max={100}
+              className={INPUT}
+              placeholder="0"
+              value={diskon === 0 ? '' : diskon}
+              onChange={(e) => setDiskon(Math.min(100, Math.max(0, Number(e.target.value) || 0)))}
+            />
+          </Field>
+
+          <dl className="m-0 mt-6 border-t border-ink/15 pt-4">
+            <Row label="Sub total" value={rupiah(subtotal)} />
+            <Row label="Diskon" value={`${diskon}% (${rupiah(diskonRupiah)})`} />
+            <Row label="Total" value={rupiah(total)} total />
+          </dl>
+
+          <div className="mt-6 border-t border-line pt-5">
+            <Field id="pl-booking" label="Nomor booking (opsional)">
+              <input
+                id="pl-booking"
+                type="text"
+                autoComplete="off"
+                autoCapitalize="characters"
+                spellCheck={false}
+                className={INPUT}
+                placeholder="Isi untuk menempelkan harga ke invoice booking"
+                value={bookingNumber}
+                onChange={(e) => setBookingNumber(e.target.value)}
+              />
+            </Field>
+
+            {invoiceError ? <ErrorBox>{invoiceError}</ErrorBox> : null}
+
+            {invoiceResult ? (
+              <div role="status" className="mb-4 flex items-start gap-3 rounded-xl border border-line bg-alt px-4 py-3.5 text-sm leading-relaxed text-ink">
+                <Check className="mt-0.5 size-5 shrink-0 text-accent" strokeWidth={2} aria-hidden="true" />
+                <p className="m-0">
+                  {invoiceResult.booking ? (
+                    <>
+                      Harga kaca film masuk ke invoice draf <strong>{invoiceResult.nomor}</strong> ({rupiah(invoiceResult.total)}) untuk booking <strong>{invoiceResult.booking}</strong>
+                      {invoiceResult.pelanggan ? ` atas nama ${invoiceResult.pelanggan}` : ''}. Lengkapi dan terbitkan di admin panel, menu Invoice.
+                    </>
+                  ) : (
+                    <>
+                      Invoice draf <strong>{invoiceResult.nomor}</strong> ({rupiah(invoiceResult.total)}) sudah dibuat di admin panel, menu Invoice. Lengkapi nama pelanggan dan plat di sana.
+                    </>
+                  )}
+                </p>
+              </div>
+            ) : null}
+
+            <button type="button" onClick={handleSendInvoice} disabled={sendingInvoice} className={BTN_PRIMARY}>
+              {sendingInvoice ? <Loader2 className="size-5 animate-spin" strokeWidth={1.8} aria-hidden="true" /> : null}
               {sendingInvoice ? 'Mengirim…' : 'Kirim ke Admin Panel'}
             </button>
           </div>
 
-          <button onClick={resetForm} style={styles.resetButton}>Reset</button>
+          <button type="button" onClick={resetForm} className={BTN_OUTLINE}>
+            Reset
+          </button>
         </>
-      )}
+      ) : null}
     </Shell>
   );
 }
 
-function Row({ label, value, muted, total }: { label: string; value: string; muted?: boolean; total?: boolean }) {
+// ---- Gaya bersama ----
+const FOCUS_RING = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent';
+const INPUT = `block h-12 w-full rounded-lg border border-ink/25 bg-white px-3.5 text-base text-ink placeholder:text-muted-2 focus:border-ink disabled:cursor-not-allowed disabled:bg-alt disabled:text-muted-2 ${FOCUS_RING}`;
+const BTN_PRIMARY = `inline-flex h-12 w-full cursor-pointer items-center justify-center gap-2 rounded-full border-0 bg-accent px-6 text-base font-semibold text-white transition-colors [font:inherit] hover:bg-accent/90 disabled:cursor-not-allowed disabled:opacity-60 ${FOCUS_RING}`;
+const BTN_OUTLINE = `mt-3 inline-flex h-12 w-full cursor-pointer items-center justify-center rounded-full border border-ink/25 bg-white px-6 text-base font-semibold text-ink transition-colors [font:inherit] hover:border-ink ${FOCUS_RING}`;
+
+function Heading() {
   return (
-    <div
-      style={{
-        display: 'flex',
-        justifyContent: 'space-between',
-        padding: '7px 0',
-        color: muted ? '#6b7280' : '#1f2937',
-        fontWeight: total ? 700 : 400,
-        fontSize: total ? 15 : 13.5,
-        borderTop: total ? '2px solid #1f2937' : 'none',
-        marginTop: total ? 4 : 0,
-        paddingTop: total ? 10 : 7,
-      }}
-    >
-      <span>{label}</span>
-      <span style={{ fontVariantNumeric: 'tabular-nums' }}>{value}</span>
+    <div>
+      <h1 className="m-0 text-2xl font-bold leading-tight tracking-[-0.02em] text-ink">Price List Kaca Film</h1>
+    </div>
+  );
+}
+
+function Field({ id, label, className = '', children }: { id: string; label: string; className?: string; children: React.ReactNode }) {
+  return (
+    <div className={className}>
+      <label htmlFor={id} className="mb-2 block text-sm font-medium text-ink">
+        {label}
+      </label>
+      {children}
+    </div>
+  );
+}
+
+function ErrorBox({ children }: { children: React.ReactNode }) {
+  return (
+    <div role="alert" className="mb-4 mt-5 rounded-xl border border-red-200 bg-red-50 px-4 py-3.5 text-sm leading-relaxed text-red-800">
+      {children}
+    </div>
+  );
+}
+
+function Row({ label, value, total }: { label: string; value: string; total?: boolean }) {
+  return (
+    <div className={`flex items-baseline justify-between gap-4 ${total ? 'mt-2 border-t-2 border-ink pt-3' : 'py-1.5'}`}>
+      <dt className={total ? 'text-lg font-bold text-ink' : 'text-base text-muted'}>{label}</dt>
+      <dd className={`m-0 tabular-nums ${total ? 'text-2xl font-bold text-ink' : 'text-base text-ink/85'}`}>{value}</dd>
     </div>
   );
 }
@@ -506,13 +579,16 @@ function Row({ label, value, muted, total }: { label: string; value: string; mut
 // saran sempit setelah mengetik), jadi merek/tipe tidak kelihatan bisa
 // dipilih. Ini tampil seperti <select> (panah, daftar tap-able) tapi tetap
 // bisa difilter dengan mengetik. Font input 16px supaya iOS tidak auto-zoom.
+// Papan ketik: panah atas/bawah memindah sorotan, Enter memilih, Esc menutup.
 function Combobox({
+  id,
   value,
   options,
   onChange,
   placeholder,
   disabled,
 }: {
+  id: string;
   value: string;
   options: string[];
   onChange: (v: string) => void;
@@ -521,7 +597,9 @@ function Combobox({
 }) {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
+  const [active, setActive] = useState(0);
   const wrapRef = React.useRef<HTMLDivElement>(null);
+  const listId = `${id}-list`;
 
   useEffect(() => {
     if (!open) return;
@@ -539,171 +617,83 @@ function Combobox({
   const q = query.trim().toLowerCase();
   const filtered = q ? options.filter((o) => o.toLowerCase().includes(q)) : options;
 
+  const choose = (o: string) => {
+    onChange(o);
+    setOpen(false);
+  };
+
+  const onKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === 'ArrowDown') {
+      e.preventDefault();
+      setOpen(true);
+      setActive((i) => Math.min(filtered.length - 1, i + 1));
+    } else if (e.key === 'ArrowUp') {
+      e.preventDefault();
+      setActive((i) => Math.max(0, i - 1));
+    } else if (e.key === 'Enter' && open && filtered[active]) {
+      e.preventDefault();
+      choose(filtered[active]);
+    } else if (e.key === 'Escape') {
+      setOpen(false);
+    }
+  };
+
   return (
-    <div ref={wrapRef} style={{ position: 'relative' }}>
+    <div ref={wrapRef} className="relative">
       <input
+        id={id}
         type="text"
-        style={{ ...styles.select, fontSize: 16, paddingRight: 34, opacity: disabled ? 0.6 : 1 }}
+        role="combobox"
+        aria-expanded={open}
+        aria-controls={listId}
+        aria-autocomplete="list"
+        className={`${INPUT} pr-10`}
         value={open ? query : value}
         placeholder={placeholder}
         disabled={disabled}
         autoComplete="off"
         autoCorrect="off"
         autoCapitalize="off"
-        onFocus={() => { setQuery(''); setOpen(true); }}
-        onChange={(e) => { setQuery(e.target.value); setOpen(true); }}
+        spellCheck={false}
+        onFocus={() => { setQuery(''); setActive(0); setOpen(true); }}
+        onChange={(e) => { setQuery(e.target.value); setActive(0); setOpen(true); }}
+        onKeyDown={onKeyDown}
       />
-      <span
-        aria-hidden
-        style={{
-          position: 'absolute', right: 12, top: '50%', transform: 'translateY(-50%)',
-          pointerEvents: 'none', color: '#6b7280', fontSize: 12,
-        }}
-      >
-        ▼
-      </span>
-      {open && !disabled && (
+      <ChevronDown className="pointer-events-none absolute right-3.5 top-1/2 size-5 -translate-y-1/2 text-muted" strokeWidth={1.8} aria-hidden="true" />
+      {open && !disabled ? (
         <ul
-          style={{
-            position: 'absolute', zIndex: 20, left: 0, right: 0, top: '100%', marginTop: 4,
-            maxHeight: 240, overflowY: 'auto', background: '#fff', border: '1px solid #d1d5db',
-            borderRadius: 8, boxShadow: '0 4px 14px rgba(0,0,0,.12)', padding: 0, listStyle: 'none',
-            WebkitOverflowScrolling: 'touch',
-          }}
+          id={listId}
+          role="listbox"
+          data-lenis-prevent
+          className="absolute inset-x-0 top-full z-20 m-0 mt-1 max-h-60 list-none overflow-y-auto overscroll-contain rounded-lg border border-ink/20 bg-white p-0"
         >
-          {filtered.length === 0 && (
-            <li style={{ padding: '10px 12px', fontSize: 14, color: '#6b7280' }}>Tidak ditemukan</li>
-          )}
-          {filtered.map((o) => (
+          {filtered.length === 0 ? <li className="px-3.5 py-3 text-sm text-muted">Tidak ditemukan</li> : null}
+          {filtered.map((o, i) => (
             <li
               key={o}
+              role="option"
+              aria-selected={o === value}
               onMouseDown={(e) => {
                 e.preventDefault();
-                onChange(o);
-                setOpen(false);
+                choose(o);
               }}
-              style={{
-                padding: '11px 12px', fontSize: 15, cursor: 'pointer',
-                background: o === value ? '#f0fdf4' : '#fff',
-                color: '#1f2937', borderBottom: '1px solid #f3f4f6',
-              }}
+              onMouseEnter={() => setActive(i)}
+              className={`m-0 cursor-pointer border-b border-line px-3.5 py-3 text-base text-ink last:border-b-0 ${i === active ? 'bg-alt' : 'bg-white'} ${o === value ? 'font-semibold' : ''}`}
             >
               {o}
             </li>
           ))}
         </ul>
-      )}
+      ) : null}
     </div>
   );
 }
 
+// Halaman alat internal tanpa header/footer situs: kartu tunggal di tengah, lebar mengikuti ponsel karena dipakai sales di lapangan.
 function Shell({ children }: { children: React.ReactNode }) {
   return (
-    <main style={styles.body}>
-      <div style={styles.card}>{children}</div>
+    <main className="min-h-screen bg-alt px-4 pb-16 pt-6 sm:pt-12">
+      <div className="mx-auto max-w-md rounded-xl border border-line bg-white p-5 sm:p-7">{children}</div>
     </main>
   );
 }
-
-const styles: Record<string, React.CSSProperties> = {
-  body: {
-    fontFamily: '-apple-system, "Segoe UI", Roboto, sans-serif',
-    background: '#f3f4f6',
-    minHeight: '100vh',
-    margin: 0,
-    padding: '20px 14px 60px',
-  },
-  card: {
-    maxWidth: 460,
-    margin: '0 auto',
-    background: '#fff',
-    borderRadius: 14,
-    padding: '22px 20px',
-    boxShadow: '0 1px 3px rgba(0,0,0,.08)',
-  },
-  h1: {
-    fontSize: 18,
-    margin: '0 0 6px',
-    color: '#16a34a',
-    letterSpacing: '.02em',
-  },
-  invoiceBox: { marginTop: 22, paddingTop: 14, borderTop: '1px solid #e5e7eb' },
-  success: {
-    background: '#f0fdf4',
-    color: '#166534',
-    padding: '10px 12px',
-    borderRadius: 8,
-    fontSize: 13,
-    lineHeight: 1.5,
-    marginBottom: 12,
-  },
-  muted: { fontSize: 13.5, color: '#6b7280' },
-  label: {
-    display: 'block',
-    fontSize: 12.5,
-    fontWeight: 600,
-    color: '#4b5563',
-    margin: '14px 0 5px',
-  },
-  select: {
-    width: '100%',
-    padding: '9px 10px',
-    border: '1px solid #d1d5db',
-    borderRadius: 8,
-    fontSize: 14,
-    background: '#fff',
-    color: '#1f2937',
-  },
-  row: { display: 'flex', gap: 10, alignItems: 'center' },
-  hargaPosisi: {
-    flex: '0 0 auto',
-    minWidth: 108,
-    textAlign: 'right',
-    fontSize: 13.5,
-    fontVariantNumeric: 'tabular-nums',
-    color: '#6b7280',
-  },
-  hargaPosisiFilled: { color: '#1f2937', fontWeight: 600 },
-  hint: { fontSize: 12, color: '#9ca3af', marginTop: 6 },
-  summary: { marginTop: 22, paddingTop: 14, borderTop: '1px solid #e5e7eb' },
-  resetButton: {
-    width: '100%',
-    marginTop: 20,
-    padding: 12,
-    background: '#6b7280',
-    color: '#fff',
-    border: 'none',
-    borderRadius: 8,
-    fontSize: 15,
-    fontWeight: 600,
-    cursor: 'pointer',
-  },
-  loginButton: {
-    width: '100%',
-    marginTop: 20,
-    padding: 12,
-    background: '#16a34a',
-    color: '#fff',
-    border: 'none',
-    borderRadius: 8,
-    fontSize: 15,
-    fontWeight: 600,
-    cursor: 'pointer',
-  },
-  linkButton: {
-    background: 'none',
-    border: 'none',
-    color: '#6b7280',
-    fontSize: 13,
-    cursor: 'pointer',
-    textDecoration: 'underline',
-  },
-  error: {
-    background: '#fef2f2',
-    color: '#991b1b',
-    padding: '10px 12px',
-    borderRadius: 8,
-    fontSize: 13,
-    marginTop: 14,
-  },
-};

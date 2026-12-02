@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
+import ModalBehavior from '@/components/shared/ModalBehavior';
 
 // Endpoint Google Apps Script Web App yang SAMA dengan /giias — datanya
 // masuk ke sheet yang sama, dibedakan lewat field `source` di bawah
@@ -58,6 +59,7 @@ export default function PartnerForm() {
   const [referralCode, setReferralCode] = useState('');
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- kode referral dibaca dari URL browser setelah hidrasi (hindari mismatch SSR)
     setReferralCode(readReferralCodeFromUrl());
   }, []);
 
@@ -116,6 +118,7 @@ export default function PartnerForm() {
     <>
       {done && (
         <div className="quote-modal" role="dialog" aria-modal="true" aria-labelledby="partner-success-title">
+          <ModalBehavior onClose={() => setDone(false)} />
           <div className="quote-modal__backdrop" onClick={() => setDone(false)} />
           <div className="quote-modal__panel">
             <button
@@ -141,11 +144,11 @@ export default function PartnerForm() {
         <div className="grid">
           <div className="fld full">
             <label htmlFor="partner-name">Nama</label>
-            <input id="partner-name" value={form.name} onChange={set('name')} placeholder="Nama lengkap" required />
+            <input id="partner-name" name="name" autoComplete="name" value={form.name} onChange={set('name')} placeholder="Nama lengkap" required />
           </div>
           <div className="fld full">
             <label htmlFor="partner-whatsapp">WhatsApp</label>
-            <input id="partner-whatsapp" value={form.whatsapp} onChange={set('whatsapp')} placeholder="08xxxxxxxxxx" inputMode="tel" required />
+            <input id="partner-whatsapp" name="tel" type="tel" autoComplete="tel" value={form.whatsapp} onChange={set('whatsapp')} placeholder="08xxxxxxxxxx" inputMode="tel" required />
           </div>
           <div className="fld">
             <label htmlFor="partner-brand">Merek Mobil</label>
@@ -183,7 +186,7 @@ export default function PartnerForm() {
           style={{ width: '100%', fontWeight: 700, opacity: submitting ? 0.7 : 1 }}
           disabled={!isValid || submitting}
         >
-          {submitting ? 'Mengirim...' : 'KLAIM SEKARANG'}
+          {submitting ? 'Mengirim…' : 'KLAIM SEKARANG'}
         </button>
       </form>
     </>

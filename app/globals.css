@@ -3,6 +3,22 @@
    Tema terang · aksen #ed1651 · struktur & konten asli
    ============================================================ */
 
+/* Tailwind v4 TANPA preflight: situs ini punya CSS reset sendiri, dan preflight akan mengubah tampilan semua halaman lama.
+   Hanya tema dan utilitas yang dimuat; dipakai oleh komponen beranda baru. Warna diambil dari token :root di bawah,
+   jadi `bg-accent`, `text-ink`, dst. selalu mengikuti --accent (#ed1651) dan tidak ada warna primer yang ditulis ulang. */
+@layer theme, base, components, utilities;
+@import "tailwindcss/theme.css" layer(theme);
+@import "tailwindcss/utilities.css" layer(utilities);
+
+@theme inline {
+  --color-accent: var(--accent);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-muted-2: var(--muted-2);
+  --color-line: var(--line);
+  --color-alt: var(--alt);
+}
+
 :root {
   --accent: #ed1651;
   --ink: #333333;
@@ -35,22 +51,24 @@ body {
   overflow-x: hidden;
 }
 
+@layer base {
 a {
-  color: inherit;
-  text-decoration: none;
-}
-
-img {
-  display: block;
-  max-width: 100%;
-}
-
-h1,
-h2,
-h3,
-h4 {
-  margin: 0;
-  font-weight: 700;
+    color: inherit;
+    text-decoration: none;
+  }
+  
+  img {
+    display: block;
+    max-width: 100%;
+  }
+  
+  h1,
+  h2,
+  h3,
+  h4 {
+    margin: 0;
+    font-weight: 700;
+  }
 }
 
 .wrap {
@@ -79,7 +97,7 @@ h4 {
   border-radius: 26px;
   font-size: 16px;
   cursor: pointer;
-  transition: all .3s;
+  transition: background-color .3s, color .3s, border-color .3s, box-shadow .3s, transform .3s, opacity .3s;
   border: 1px solid transparent;
   white-space: nowrap;
 }
@@ -275,7 +293,8 @@ h4 {
   transition: .22s;
 }
 
-.nav>.item:hover .dd {
+.nav>.item:hover .dd,
+.nav>.item:focus-within .dd {
   opacity: 1;
   visibility: visible;
   transform: translateX(-50%) translateY(0);
@@ -750,7 +769,7 @@ h4 {
   color: var(--muted);
   font-size: 17px;
   cursor: pointer;
-  transition: all .3s;
+  transition: background-color .3s, color .3s, border-color .3s;
 }
 
 .product .tabs .tab.active,
@@ -824,17 +843,14 @@ h4 {
   min-width: 0;
   background: #0d0d0f;
   clip-path: polygon(var(--slant) 0, 100% 0, calc(100% - var(--slant)) 100%, 0 100%);
-  filter: drop-shadow(0 10px 20px rgba(0, 0, 0, .2));
   transform: rotateX(var(--rx)) rotateY(var(--ry));
-  transition: transform .35s cubic-bezier(.2, .8, .2, 1), filter .35s ease;
+  transition: transform .35s cubic-bezier(.2, .8, .2, 1);
+  /* Naikkan ke layer sendiri: miring 3D tidak menggambar ulang kartu di sekitarnya. */
+  will-change: transform;
 }
 
 .product-grid-item:not(:first-child) {
   margin-left: calc(var(--slant) * -1);
-}
-
-.product-grid-item:hover {
-  filter: drop-shadow(0 20px 34px rgba(237, 22, 81, .4));
 }
 
 .product-grid-item .thumb {
@@ -845,12 +861,11 @@ h4 {
 
 .product-grid-item .thumb-img {
   object-fit: cover;
-  transition: transform .6s cubic-bezier(.2, .8, .2, 1), filter .45s ease;
+  transition: transform .6s cubic-bezier(.2, .8, .2, 1);
 }
 
 .product-grid-item:hover .thumb-img {
   transform: scale(1.08);
-  filter: saturate(1.1);
 }
 
 /* "Glow" yang mengikuti posisi kursor di dalam kartu (dari --mx/--my
@@ -930,7 +945,6 @@ h4 {
   color: #fff;
   background: rgba(255, 255, 255, .16);
   border: 1px solid rgba(255, 255, 255, .3);
-  backdrop-filter: blur(6px);
   opacity: 0;
   transform: scale(.6) rotate(-35deg);
   transition: opacity .3s ease, transform .35s cubic-bezier(.34, 1.56, .64, 1), background .3s ease;
@@ -1069,7 +1083,7 @@ h4 {
   color: var(--muted);
   font-size: 12px;
   cursor: pointer;
-  transition: all .3s;
+  transition: background-color .3s, color .3s, border-color .3s;
   white-space: nowrap;
   text-align: center;
   line-height: 1.3;
@@ -2617,10 +2631,10 @@ h4 {
 .book textarea {
   border: 1px solid var(--line);
   border-radius: 10px;
-  font-size: 15px;
+  font-size: 16px; /* <16px membuat Safari iPhone memperbesar halaman saat kolom disentuh */
   outline: none;
   font-family: inherit;
-  transition: border-color .2s;
+  transition: border-color .2s, box-shadow .2s;
 }
 
 .book input,
@@ -2639,6 +2653,13 @@ h4 {
 .book select:focus,
 .book textarea:focus {
   border-color: var(--accent);
+}
+
+/* Cincin fokus yang jelas untuk papan ketik; garis tepi saja terlalu tipis. */
+.book input:focus-visible,
+.book select:focus-visible,
+.book textarea:focus-visible {
+  box-shadow: 0 0 0 3px rgba(237, 22, 81, .28);
 }
 
 .book .submit {
@@ -2850,6 +2871,10 @@ h4 {
 
 .w-search input:focus {
   border-color: var(--accent);
+}
+
+.w-search input:focus-visible {
+  box-shadow: 0 0 0 3px rgba(237, 22, 81, .28);
 }
 
 .w-results {
@@ -3231,12 +3256,19 @@ h4 {
     padding: 24px;
   }
 
+  /* minmax(0, 1fr): tanpa ini kolom ikut melebar mengikuti isi dropdown terpanjang dan form meluap dari layar. */
   .book .grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .book .fld.full {
     grid-column: span 1;
+  }
+
+  .book .fld select,
+  .book .fld input {
+    min-width: 0;
+    max-width: 100%;
   }
 
   .w-rows {
@@ -4138,5 +4170,101 @@ h4 {
     min-width: 36px;
     height: 36px;
     font-size: 13px;
+  }
+}
+
+/* ==========================================================================
+   Gerak — animasi muncul-saat-digulir, parallax, smooth scroll
+   Prinsip: konten SELALU terlihat bila JS mati atau pengguna meminta kurangi
+   gerakan (keadaan awal tersembunyi hanya berlaku di bawah html.js-motion,
+   lihat <Script id="motion-init"> di app/layout.tsx).
+   ========================================================================== */
+
+/* Muncul perlahan sambil naik. Memakai properti `translate` (terpisah dari
+   `transform`) supaya tidak bentrok dengan elemen yang sudah memakai
+   transform sendiri, mis. tilt 3D kartu produk. */
+html.js-motion .reveal {
+  opacity: 0;
+  translate: 0 16px;
+  transition:
+    opacity .5s cubic-bezier(.22, .61, .36, 1) var(--reveal-delay, 0ms),
+    translate .5s cubic-bezier(.22, .61, .36, 1) var(--reveal-delay, 0ms);
+}
+
+html.js-motion .reveal[data-in] {
+  opacity: 1;
+  translate: 0 0;
+}
+
+/* Kartu produk sudah punya transisi transform/filter untuk tilt: gabungkan,
+   jangan ditimpa. */
+html.js-motion .product-grid-item.reveal {
+  transition:
+    transform .35s cubic-bezier(.2, .8, .2, 1),
+    opacity .5s cubic-bezier(.22, .61, .36, 1) var(--reveal-delay, 0ms),
+    translate .5s cubic-bezier(.22, .61, .36, 1) var(--reveal-delay, 0ms);
+}
+
+/* Tombol: terasa ditekan. */
+.pill:active {
+  transform: scale(.97);
+}
+
+/* Lenis (smooth scroll, hanya perangkat dengan mouse). Aturan baku dari
+   dokumentasi Lenis; `scroll-behavior: smooth` bawaan situs harus dimatikan
+   agar tidak bertabrakan. */
+html.lenis,
+html.lenis body {
+  height: auto;
+}
+
+.lenis.lenis-smooth {
+  scroll-behavior: auto !important;
+}
+
+.lenis.lenis-smooth [data-lenis-prevent] {
+  overscroll-behavior: contain;
+}
+
+.lenis.lenis-stopped {
+  overflow: clip;
+}
+
+/* Pengguna meminta kurangi gerakan: animasi baru (muncul-saat-digulir,
+   smooth scroll Lenis) tidak dinyalakan sama sekali, lihat <Script id="motion-init">
+   di app/layout.tsx dan SmoothScroll.tsx. Animasi dan transisi lama situs
+   (ikon gulir, hover) sengaja dibiarkan: kecil, dan sebelumnya memang selalu aktif. */
+
+/* Aksesibilitas papan ketik (audit Web Interface Guidelines 2026-11-30) */
+
+/* Cincin fokus bawaan untuk semua kontrol; :where() membuatnya berspesifisitas nol, jadi gaya fokus khusus (.quote-card, .book) tetap menang. */
+:where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* Tautan "lewati ke konten utama": tersembunyi sampai mendapat fokus papan ketik. */
+.skip-link {
+  position: fixed;
+  top: 12px;
+  left: 12px;
+  z-index: 1000;
+  padding: 10px 16px;
+  border-radius: 8px;
+  background: #fff;
+  color: var(--accent);
+  font-weight: 700;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, .25);
+  transform: translateY(-160%);
+}
+
+.skip-link:focus {
+  transform: translateY(0);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .banner .scrolldown::after {
+    animation: none;
+    opacity: 1;
   }
 }

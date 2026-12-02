@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useEffect, useMemo, useState } from 'react';
+import { Clock, MapPin, Navigation, Phone, Search } from 'lucide-react';
 
 interface OpeningHoursSchemaRow {
   '@type': 'OpeningHoursSpecification';
@@ -22,6 +23,7 @@ interface Store {
 }
 
 const baseUrl = process.env.NEXT_PUBLIC_API_URL || 'https://api.ginnva.id';
+const FOCUS_RING = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent';
 
 export default function DealersList() {
   const [stores, setStores] = useState<Store[]>([]);
@@ -109,129 +111,131 @@ export default function DealersList() {
   } : null;
 
   return (
-    <div className="dealer-wrap">
+    <div className="grid gap-8 lg:grid-cols-12 lg:gap-12">
       {dealersSchema && (
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(dealersSchema) }}
         />
       )}
-      <div className="dealer-side">
-        <div className="w-search">
+
+      {/* Daftar dealer + pencarian */}
+      <div className="lg:col-span-5">
+        <label htmlFor="dealerSearch" className="block text-sm font-medium text-ink">
+          Cari kota atau nama toko
+        </label>
+        <div className="relative mt-2">
+          <Search className="pointer-events-none absolute left-4 top-1/2 size-5 -translate-y-1/2 text-muted-2" strokeWidth={1.8} aria-hidden="true" />
           <input
             id="dealerSearch"
-            placeholder="Cari kota / nama toko"
+            type="search"
+            autoComplete="off"
+            placeholder="Contoh: Jakarta"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
+            className={`h-12 w-full rounded-lg border border-ink/25 bg-white pl-12 pr-4 text-base text-ink placeholder:text-muted-2 focus:border-ink ${FOCUS_RING}`}
           />
         </div>
 
-        <div className="dealer-list" id="dealerList">
-          {loading && <p style={{ color: 'var(--muted)', fontSize: '14px', padding: '0 4px' }}>Memuat data dealer...</p>}
-
-          {error && (
-            <div className="book-ok show" style={{ display: 'block', background: '#fff0f0', borderColor: 'rgba(229,62,62,.3)', color: '#c53030' }}>
-              {error}
-            </div>
-          )}
-
-          {!loading && !error && filteredStores.length === 0 && (
-            <p style={{ color: 'var(--muted)', fontSize: '14px', padding: '0 4px' }}>
-              Tidak ada dealer yang cocok dengan pencarian Anda.
+        <div id="dealerList" aria-live="polite" className="mt-6 lg:max-h-[34rem] lg:overflow-y-auto lg:overscroll-contain lg:pr-2">
+          {loading ? (
+            <p role="status" className="m-0 py-6 text-base text-muted">
+              Memuat data dealer…
             </p>
-          )}
+          ) : null}
 
-          {filteredStores.map((store) => (
-            <button
-              key={store.id}
-              type="button"
-              className="dealer"
-              onClick={() => setSelectedId(store.id)}
-              style={
-                selectedStore?.id === store.id
-                  ? { borderColor: 'var(--accent)', boxShadow: '0 8px 22px rgba(0,0,0,.06)' }
-                  : undefined
-              }
-            >
-              <span className="dealer__header">
-                <span className="dealer__ic">
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
-                    <path d="M12 21s-7-6.2-7-11.2A7 7 0 0 1 19 9.8C19 14.8 12 21 12 21Z" />
-                    <circle cx="12" cy="9.5" r="2.4" />
-                  </svg>
-                </span>
-                <span className="dealer__titleblock">
-                  <span className="dealer__name">{store.name}</span>
-                  <span className="dealer__meta">{store.city}</span>
-                </span>
-                {store.phone && (
-                  <a
-                    className="dealer__tel"
-                    href={`tel:${store.phone}`}
-                    onClick={(e) => e.stopPropagation()}
+          {error ? (
+            <div role="alert" className="rounded-xl border border-red-200 bg-red-50 px-5 py-4 text-red-800">
+              <p className="m-0 font-semibold">Data dealer belum bisa dimuat</p>
+              <p className="m-0 mt-1 text-sm">{error} Muat ulang halaman, atau coba lagi beberapa saat.</p>
+            </div>
+          ) : null}
+
+          {!loading && !error && filteredStores.length === 0 ? (
+            <p className="m-0 py-6 text-base text-muted">Tidak ada dealer yang cocok dengan pencarian Anda. Coba nama kota lain.</p>
+          ) : null}
+
+          <ul className="m-0 flex list-none flex-col gap-3 p-0">
+            {filteredStores.map((store) => {
+              const selected = selectedStore?.id === store.id;
+              const hasCoords = Boolean(store.latitude && store.longitude);
+              return (
+                <li key={store.id} className={`m-0 rounded-xl border bg-white transition-colors ${selected ? 'border-ink' : 'border-line hover:border-ink/30'}`}>
+                  <button
+                    type="button"
+                    onClick={() => setSelectedId(store.id)}
+                    aria-pressed={selected}
+                    className={`flex w-full cursor-pointer flex-col items-stretch gap-3 rounded-xl border-0 bg-transparent p-5 text-left [font:inherit] ${FOCUS_RING}`}
                   >
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" width="14" height="14">
-                      <path d="M6.6 10.8a15.4 15.4 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25 11 11 0 0 0 3.4.55 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1 11 11 0 0 0 .55 3.4 1 1 0 0 1-.25 1z" />
-                    </svg>
-                    {store.phone}
-                  </a>
-                )}
-              </span>
-
-              <span className="dealer__addr">{store.address}</span>
-
-              {store.opening_hours_lines?.length > 0 && (
-                <span className="dealer__hours">
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" className="dealer__hours-ic">
-                    <circle cx="12" cy="12" r="9" />
-                    <path d="M12 7v5l3.2 2" />
-                  </svg>
-                  <span className="dealer__hours-lines">
-                    {store.opening_hours_lines.map((line, i) => (
-                      <span
-                        key={i}
-                        className={line.toLowerCase().includes('libur') ? 'is-closed' : undefined}
-                      >
-                        {line}
+                    <span className="flex items-start gap-3">
+                      <MapPin className={`mt-1 size-5 shrink-0 ${selected ? 'text-accent' : 'text-muted'}`} strokeWidth={1.8} aria-hidden="true" />
+                      <span>
+                        <span className="block text-lg font-semibold leading-snug text-ink">{store.name}</span>
+                        <span className="block text-sm text-muted">{store.city}</span>
                       </span>
-                    ))}
-                  </span>
-                </span>
-              )}
-            </button>
-          ))}
+                    </span>
+                    <span className="block text-base leading-relaxed text-ink/85">{store.address}</span>
+
+                    {store.opening_hours_lines?.length > 0 ? (
+                      <span className="flex items-start gap-3 text-sm leading-relaxed">
+                        <Clock className="mt-0.5 size-4 shrink-0 text-muted" strokeWidth={1.8} aria-hidden="true" />
+                        <span className="flex flex-col">
+                          {store.opening_hours_lines.map((line, i) => (
+                            <span key={i} className={line.toLowerCase().includes('libur') ? 'text-muted-2' : 'text-ink/85'}>
+                              {line}
+                            </span>
+                          ))}
+                        </span>
+                      </span>
+                    ) : null}
+                  </button>
+
+                  {store.phone || hasCoords ? (
+                    <div className="flex flex-wrap gap-x-6 gap-y-2 border-t border-line px-5 py-3">
+                      {store.phone ? (
+                        <a href={`tel:${store.phone}`} className={`inline-flex items-center gap-2 text-sm font-semibold text-ink no-underline hover:text-accent ${FOCUS_RING}`}>
+                          <Phone className="size-4" strokeWidth={1.8} aria-hidden="true" />
+                          {store.phone}
+                        </a>
+                      ) : null}
+                      {hasCoords ? (
+                        <a
+                          href={`https://www.google.com/maps/dir/?api=1&destination=${store.latitude},${store.longitude}`}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className={`inline-flex items-center gap-2 text-sm font-semibold text-ink no-underline hover:text-accent ${FOCUS_RING}`}
+                        >
+                          <Navigation className="size-4" strokeWidth={1.8} aria-hidden="true" />
+                          Petunjuk arah
+                        </a>
+                      ) : null}
+                    </div>
+                  ) : null}
+                </li>
+              );
+            })}
+          </ul>
         </div>
       </div>
 
-      <div className="dealer-map">
-        {mapSrc ? (
-          <iframe
-            key={selectedStore?.id}
-            src={mapSrc}
-            width="100%"
-            height="460"
-            style={{ border: 0, display: 'block' }}
-            loading="lazy"
-            referrerPolicy="no-referrer-when-downgrade"
-            title={selectedStore ? `Peta lokasi ${selectedStore.name}` : 'Peta lokasi dealer'}
-          />
-        ) : (
-          <div
-            style={{
-              minHeight: '460px',
-              background: 'var(--alt)',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              color: 'var(--muted-2)',
-              fontSize: '14px',
-              padding: '20px',
-              textAlign: 'center',
-            }}
-          >
-            {loading ? 'Memuat peta...' : 'Pilih dealer di samping untuk melihat lokasinya di peta.'}
-          </div>
-        )}
+      {/* Peta: di ponsel tampil di atas daftar supaya langsung terlihat saat toko dipilih; di desktop menempel di samping. */}
+      <div className="order-first lg:order-none lg:col-span-7">
+        <div className="relative h-72 overflow-hidden rounded-xl border border-line bg-alt sm:h-96 lg:sticky lg:top-24 lg:h-[34rem]">
+          {mapSrc ? (
+            <iframe
+              key={selectedStore?.id}
+              src={mapSrc}
+              className="absolute inset-0 size-full border-0"
+              loading="lazy"
+              referrerPolicy="no-referrer-when-downgrade"
+              title={selectedStore ? `Peta lokasi ${selectedStore.name}` : 'Peta lokasi dealer'}
+            />
+          ) : (
+            <div className="flex size-full items-center justify-center p-6 text-center text-base text-muted">
+              {loading ? 'Memuat peta…' : 'Pilih dealer di daftar untuk melihat lokasinya di peta.'}
+            </div>
+          )}
+        </div>
       </div>
     </div>
   );

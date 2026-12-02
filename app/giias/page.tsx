@@ -93,6 +93,7 @@ const PPF_FEATURES = [
   { icon: <PaintDropIcon size={24} />, title: 'Preserve Original Paint', text: 'Menjaga kondisi cat asli kendaraan.' },
 ];
 
+// eslint-disable-next-line @typescript-eslint/no-unused-vars -- dipakai lagi saat blok "Why GINNVA" di bawah diaktifkan
 const WHY_GINNVA = [
   { icon: <ShieldIcon size={24} />, title: 'Premium Protection', text: 'PPF untuk perlindungan kendaraan premium.' },
   { icon: <WrenchIcon size={24} />, title: 'Professional Installation', text: 'Dikerjakan oleh installer terlatih.' },

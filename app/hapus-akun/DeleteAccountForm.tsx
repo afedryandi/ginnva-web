@@ -33,8 +33,8 @@ export default function DeleteAccountForm() {
       const data = await res.json();
       if (!res.ok) throw new Error(data.message || 'Gagal mengirim kode verifikasi.');
       setStep('otp');
-    } catch (err: any) {
-      setError(err.message || 'Terjadi kesalahan koneksi.');
+    } catch (err) {
+      setError((err instanceof Error ? err.message : '') || 'Terjadi kesalahan koneksi.');
     } finally {
       setLoading(false);
     }
@@ -54,8 +54,8 @@ export default function DeleteAccountForm() {
       if (!res.ok || !data.token) throw new Error(data.message || 'Kode verifikasi salah atau kedaluwarsa.');
       setToken(data.token);
       setStep('confirm');
-    } catch (err: any) {
-      setError(err.message || 'Terjadi kesalahan koneksi.');
+    } catch (err) {
+      setError((err instanceof Error ? err.message : '') || 'Terjadi kesalahan koneksi.');
     } finally {
       setLoading(false);
     }
@@ -72,8 +72,8 @@ export default function DeleteAccountForm() {
       const data = await res.json();
       if (!res.ok) throw new Error(data.message || 'Gagal menghapus akun.');
       setStep('done');
-    } catch (err: any) {
-      setError(err.message || 'Terjadi kesalahan koneksi.');
+    } catch (err) {
+      setError((err instanceof Error ? err.message : '') || 'Terjadi kesalahan koneksi.');
     } finally {
       setLoading(false);
     }
@@ -109,7 +109,7 @@ export default function DeleteAccountForm() {
                   style={inputStyle}
                 />
                 <button type="submit" disabled={loading} className="pill pill--accent" style={buttonStyle(loading)}>
-                  {loading ? 'Mengirim...' : 'Kirim Kode Verifikasi'}
+                  {loading ? 'Mengirim…' : 'Kirim Kode Verifikasi'}
                 </button>
               </form>
             </>
@@ -133,7 +133,7 @@ export default function DeleteAccountForm() {
                   style={{ ...inputStyle, letterSpacing: '4px', textAlign: 'center', fontSize: '20px' }}
                 />
                 <button type="submit" disabled={loading} className="pill pill--accent" style={buttonStyle(loading)}>
-                  {loading ? 'Memverifikasi...' : 'Verifikasi'}
+                  {loading ? 'Memverifikasi…' : 'Verifikasi'}
                 </button>
                 <button
                   type="button"
@@ -177,7 +177,7 @@ export default function DeleteAccountForm() {
                   backgroundColor: loading ? '#999' : '#c53030',
                 }}
               >
-                {loading ? 'Menghapus...' : 'Ya, Hapus Akun Saya Permanen'}
+                {loading ? 'Menghapus…' : 'Ya, Hapus Akun Saya Permanen'}
               </button>
             </>
           )}

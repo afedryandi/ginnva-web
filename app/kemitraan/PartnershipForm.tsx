@@ -1,9 +1,35 @@
 'use client';
 
 import React, { useState } from 'react';
+import { Check, Loader2, Package, TrendingUp, Wrench } from 'lucide-react';
 import { getAttribution, trackEvent } from '@/lib/tracking';
+import Reveal from '@/components/motion/Reveal';
 
 const baseUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000';
+
+const FOCUS_RING = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent';
+const CONTROL = `block w-full rounded-lg border border-ink/25 bg-white px-4 text-base text-ink placeholder:text-muted-2 focus:border-ink ${FOCUS_RING}`;
+const INPUT = `${CONTROL} h-12`;
+const TEXTAREA = `${CONTROL} min-h-28 resize-y py-3 leading-relaxed`;
+
+// Keuntungan menjadi mitra. Isinya salinan teks lama; ubah di sini bila ketentuan kemitraan berubah.
+const BENEFITS = [
+  { icon: Package, title: 'Produk premium', desc: 'Akses ke seluruh lini produk Ginnva termasuk PPF, Car Window Film, dan Color Change Film.' },
+  { icon: Wrench, title: 'Dukungan teknis', desc: 'Pelatihan instalasi, materi marketing, dan support teknis dari tim Ginnva.' },
+  { icon: TrendingUp, title: 'Margin kompetitif', desc: 'Harga grosir dealer dengan margin yang kompetitif dan target yang realistis.' },
+];
+
+function Field({ id, label, hint, className = '', children }: { id: string; label: string; hint?: string; className?: string; children: React.ReactNode }) {
+  return (
+    <div className={className}>
+      <label htmlFor={id} className="mb-2 block text-sm font-medium text-ink">
+        {label}
+        {hint ? <span className="font-normal text-muted"> ({hint})</span> : null}
+      </label>
+      {children}
+    </div>
+  );
+}
 
 export default function PartnershipForm() {
   const [form, setForm] = useState({
@@ -50,121 +76,139 @@ export default function PartnershipForm() {
 
   if (success) {
     return (
-      <section className="psec">
-        <div className="wrap" style={{ maxWidth: '600px', margin: '0 auto', textAlign: 'center' }}>
-          <div className="book-ok show" style={{ display: 'block', fontSize: '15px' }}>
-            Pengajuan kemitraan Anda telah berhasil dikirim. Tim kami akan segera menghubungi Anda.
-          </div>
+      <section className="bg-white py-20 sm:py-28" aria-label="Pengajuan terkirim">
+        <div role="status" className="mx-auto max-w-xl px-5 text-center sm:px-8">
+          <span className="mx-auto inline-flex size-12 items-center justify-center rounded-full border border-line bg-alt text-accent">
+            <Check className="size-6" strokeWidth={2} aria-hidden="true" />
+          </span>
+          <h2 className="m-0 mt-5 text-3xl font-bold tracking-[-0.02em] text-ink sm:text-4xl">Pengajuan terkirim</h2>
+          <p className="m-0 mt-3 text-base leading-relaxed text-muted sm:text-lg">Pengajuan kemitraan Anda telah berhasil dikirim. Tim kami akan segera menghubungi Anda.</p>
         </div>
       </section>
     );
   }
 
   return (
-    <section className="psec">
-      <div className="wrap" style={{ maxWidth: '660px', margin: '0 auto' }}>
+    <section className="bg-white py-16 sm:py-24" aria-labelledby="partner-title">
+      <div className="mx-auto w-full max-w-[1320px] px-5 sm:px-8 lg:px-10">
+        <div className="grid gap-12 lg:grid-cols-12 lg:gap-20">
+          {/* Keuntungan menjadi mitra */}
+          <Reveal className="lg:col-span-5">
+            <h2 id="partner-title" className="m-0 text-4xl font-bold leading-[1.05] tracking-[-0.02em] text-ink sm:text-5xl">
+              Jadi mitra dealer Ginnva
+            </h2>
+            <p className="m-0 mt-4 max-w-md text-base leading-relaxed text-muted sm:text-lg sm:leading-8">
+              Daftarkan kota atau wilayah yang Anda minati. Tim kami akan menghubungi Anda dalam 1–3 hari kerja.
+            </p>
 
-        <div style={{ backgroundColor: '#fff', padding: '40px', borderRadius: '8px', boxShadow: '0 4px 12px rgba(0,0,0,0.06)' }}>
-          <h3 style={{ margin: '0 0 6px', fontSize: '20px', fontWeight: 'bold' }}>Formulir Pengajuan Kemitraan</h3>
-          <p style={{ margin: '0 0 28px', color: '#666', fontSize: '14px' }}>
-            Isi formulir di bawah ini. Tim kami akan menghubungi Anda dalam 1–3 hari kerja.
-          </p>
+            <ul className="m-0 mt-10 list-none border-t border-ink/15 p-0">
+              {BENEFITS.map(({ icon: Icon, title, desc }) => (
+                <li key={title} className="m-0 flex items-start gap-4 border-b border-ink/15 py-6">
+                  <Icon className="mt-0.5 size-6 shrink-0 text-accent" strokeWidth={1.8} aria-hidden="true" />
+                  <div>
+                    <h3 className="m-0 text-lg font-semibold text-ink">{title}</h3>
+                    <p className="m-0 mt-1 text-base leading-relaxed text-muted">{desc}</p>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </Reveal>
 
-          <form className="book" onSubmit={handleSubmit}>
-            <div className="grid">
-              <div className="fld full">
-                <label htmlFor="applicant_name">Nama Lengkap *</label>
-                <input
-                  id="applicant_name"
-                  name="applicant_name"
-                  type="text"
-                  required
-                  value={form.applicant_name}
-                  onChange={handleChange}
-                  placeholder="Nama Anda"
-                />
+          {/* Formulir */}
+          <Reveal delay={100} className="lg:col-span-7">
+            <form onSubmit={handleSubmit} className="rounded-xl border border-line bg-white p-6 sm:p-10">
+              <h3 className="m-0 text-2xl font-bold tracking-[-0.01em] text-ink">Formulir pengajuan kemitraan</h3>
+              <p className="m-0 mt-2 text-base text-muted">Semua kolom wajib diisi, kecuali pesan.</p>
+
+              <div className="mt-8 grid gap-5 sm:grid-cols-2">
+                <Field id="applicant_name" label="Nama lengkap" className="sm:col-span-2">
+                  <input
+                    id="applicant_name"
+                    name="applicant_name"
+                    type="text"
+                    autoComplete="name"
+                    required
+                    value={form.applicant_name}
+                    onChange={handleChange}
+                    placeholder="Nama Anda"
+                    className={INPUT}
+                  />
+                </Field>
+
+                <Field id="phone_number" label="Nomor WhatsApp">
+                  <input
+                    id="phone_number"
+                    name="phone_number"
+                    type="tel"
+                    autoComplete="tel"
+                    inputMode="tel"
+                    required
+                    value={form.phone_number}
+                    onChange={handleChange}
+                    placeholder="08xxxxxxxxxx"
+                    className={INPUT}
+                  />
+                </Field>
+
+                <Field id="email" label="Email">
+                  <input
+                    id="email"
+                    name="email"
+                    type="email"
+                    autoComplete="email"
+                    spellCheck={false}
+                    required
+                    value={form.email}
+                    onChange={handleChange}
+                    placeholder="nama@email.com"
+                    className={INPUT}
+                  />
+                </Field>
+
+                <Field id="city" label="Kota atau wilayah yang diminati" className="sm:col-span-2">
+                  <input
+                    id="city"
+                    name="city"
+                    type="text"
+                    autoComplete="address-level2"
+                    required
+                    value={form.city}
+                    onChange={handleChange}
+                    placeholder="Mis. Jakarta Selatan, Surabaya"
+                    className={INPUT}
+                  />
+                </Field>
+
+                <Field id="message" label="Pesan atau pertanyaan" hint="opsional" className="sm:col-span-2">
+                  <textarea
+                    id="message"
+                    name="message"
+                    rows={4}
+                    value={form.message}
+                    onChange={handleChange}
+                    placeholder="Ceritakan latar belakang usaha Anda atau pertanyaan terkait kemitraan…"
+                    className={TEXTAREA}
+                  />
+                </Field>
               </div>
 
-              <div className="fld">
-                <label htmlFor="phone_number">Nomor WhatsApp *</label>
-                <input
-                  id="phone_number"
-                  name="phone_number"
-                  type="tel"
-                  required
-                  value={form.phone_number}
-                  onChange={handleChange}
-                  placeholder="08xxxxxxxxxx"
-                />
-              </div>
+              {error ? (
+                <div role="alert" className="mt-5 rounded-xl border border-red-200 bg-red-50 px-4 py-3.5 text-red-800">
+                  <p className="m-0 text-sm font-semibold">Pengajuan belum terkirim</p>
+                  <p className="m-0 mt-1 text-sm leading-relaxed">{error}</p>
+                </div>
+              ) : null}
 
-              <div className="fld">
-                <label htmlFor="email">Email *</label>
-                <input
-                  id="email"
-                  name="email"
-                  type="email"
-                  required
-                  value={form.email}
-                  onChange={handleChange}
-                  placeholder="nama@email.com"
-                />
-              </div>
-
-              <div className="fld full">
-                <label htmlFor="city">Kota / Wilayah yang Diminati *</label>
-                <input
-                  id="city"
-                  name="city"
-                  type="text"
-                  required
-                  value={form.city}
-                  onChange={handleChange}
-                  placeholder="Mis. Jakarta Selatan, Surabaya"
-                />
-              </div>
-
-              <div className="fld full">
-                <label htmlFor="message">Pesan atau Pertanyaan (opsional)</label>
-                <textarea
-                  id="message"
-                  name="message"
-                  rows={4}
-                  value={form.message}
-                  onChange={handleChange}
-                  placeholder="Ceritakan latar belakang usaha Anda atau pertanyaan terkait kemitraan..."
-                  style={{ resize: 'vertical', padding: '10px 14px', border: '1px solid #ccc', borderRadius: '4px', fontSize: '14px', width: '100%', boxSizing: 'border-box' }}
-                />
-              </div>
-            </div>
-
-            {error && (
-              <div className="book-ok show" style={{ display: 'block', background: '#fff0f0', borderColor: 'rgba(229,62,62,.3)', color: '#c53030' }}>
-                {error}
-              </div>
-            )}
-
-            <div className="submit">
-              <button type="submit" className="pill pill--accent" disabled={submitting} style={{ width: '100%' }}>
-                {submitting ? 'Mengirim...' : 'Kirim Pengajuan'}
+              <button
+                type="submit"
+                disabled={submitting}
+                className={`mt-6 inline-flex h-12 w-full cursor-pointer items-center justify-center gap-2 rounded-full border-0 bg-accent px-7 text-base font-semibold text-white transition-colors [font:inherit] hover:bg-accent/90 disabled:cursor-not-allowed disabled:opacity-60 ${FOCUS_RING}`}
+              >
+                {submitting ? <Loader2 className="size-5 animate-spin" strokeWidth={1.8} aria-hidden="true" /> : null}
+                {submitting ? 'Mengirim…' : 'Kirim pengajuan'}
               </button>
-            </div>
-          </form>
-        </div>
-
-        {/* Info tambahan */}
-        <div style={{ marginTop: '40px', display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '20px' }}>
-          {[
-            { icon: '📦', title: 'Produk Premium', desc: 'Akses ke seluruh lini produk Ginnva termasuk PPF, Car Window Film, dan Color Change Film.' },
-            { icon: '🛡️', title: 'Dukungan Teknis', desc: 'Pelatihan instalasi, materi marketing, dan support teknis dari tim Ginnva.' },
-            { icon: '📈', title: 'Margin Kompetitif', desc: 'Harga grosir dealer dengan margin yang kompetitif dan target yang realistis.' },
-          ].map((item) => (
-            <div key={item.title} style={{ background: '#f9f9f9', borderRadius: '8px', padding: '20px' }}>
-              <div style={{ fontSize: '24px', marginBottom: '8px' }}>{item.icon}</div>
-              <div style={{ fontWeight: '700', fontSize: '14px', marginBottom: '6px' }}>{item.title}</div>
-              <div style={{ fontSize: '13px', color: '#666', lineHeight: 1.6 }}>{item.desc}</div>
-            </div>
-          ))}
+            </form>
+          </Reveal>
         </div>
       </div>
     </section>
