@@ -20,6 +20,7 @@ const PRODUCT_OPTIONS: Record<'depan' | 'samping' | 'belakang' | 'sunroof', stri
 
 // Tingkat kegelapan, hanya untuk tampilan di pilihan produk (nilai yang dikirim dan dicari harganya tetap nama produknya, mis. "H70").
 const GELAP_LABEL: Record<string, string> = {
+  A70: '20%',
   H70: '20%',
   H30: '40%',
   H15: '60%',
