@@ -18,6 +18,14 @@ const PRODUCT_OPTIONS: Record<'depan' | 'samping' | 'belakang' | 'sunroof', stri
   sunroof: ['A70', 'H30', 'H15', 'H08'],
 };
 
+// Tingkat kegelapan, hanya untuk tampilan di pilihan produk (nilai yang dikirim dan dicari harganya tetap nama produknya, mis. "H70").
+const GELAP_LABEL: Record<string, string> = {
+  H70: '20%',
+  H30: '40%',
+  H15: '60%',
+  H08: '80%',
+};
+
 type CarSqm = {
   sqmDepan: number;
   sqmSamping: number;
@@ -449,7 +457,7 @@ export default function Calculator() {
                   >
                     <option value="">Pilih produk</option>
                     {PRODUCT_OPTIONS[posisi].map((p) => (
-                      <option key={p} value={p}>{p}</option>
+                      <option key={p} value={p}>{GELAP_LABEL[p] ? `${p} · ${GELAP_LABEL[p]}` : p}</option>
                     ))}
                   </select>
                   <span className={`w-28 shrink-0 text-right text-base tabular-nums ${hargaPerPosisi[posisi] > 0 ? 'font-semibold text-ink' : 'text-muted-2'}`}>
