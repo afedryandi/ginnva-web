@@ -31,17 +31,18 @@ const columnsData = [
   'Part',
   'Thickness (mil)',
   'VLT%\n(Visible Light Transmittance)',
-  'VLR%\n(Visible Light Reflectance)',
+  'IRR%\n(Infrared Rejection)',
   'UV Block%',
   'TSER%\n(Total Solar Energy Rejected)',
   'Warranty\n(Years)',
 ];
 
 const rowsData = [
-  { label: 'A70', values: ['Depan',       '2', '72', '11/11', '99', '61', '10'] },
-  { label: 'H70', values: ['Depan',       '2', '72', '8/8',   '99', '47', '8'] },
-  { label: 'H30', values: ['Samping/Belakang', '2', '28', '6/6', '99', '56', '8'] },
-  { label: 'H15', values: ['Samping/Belakang', '2', '16', '6/6', '99', '65', '8'] },
+  { label: 'A70', values: ['Depan',       '2', '72', '93', '99', '61', '10'] },
+  { label: 'H70', values: ['Depan',       '2', '72', '88', '99', '47', '8'] },
+  { label: 'H30', values: ['Samping/Belakang', '2', '28', '88', '99', '56', '8'] },
+  { label: 'H15', values: ['Samping/Belakang', '2', '16', '93', '99', '65', '8'] },
+  { label: 'H08', values: ['Samping/Belakang', '2', '8', '93', '99', '68', '8'] },
 ];
 
 const faqItems = [
@@ -51,15 +52,15 @@ const faqItems = [
   },
   {
     q: 'Berapa lama masa garansi resmi Ginnva?',
-    a: 'Seri A70 mendapat garansi 10 tahun. Seri H70, H30, dan H15 mendapat garansi 8 tahun — mencakup perlindungan dari gelembung, korosi, dan perubahan warna akibat cacat produk. Garansi diterbitkan secara digital melalui sistem E-Warranty resmi Ginnva.'
+    a: 'Seri A70 mendapat garansi 10 tahun. Seri H70, H30, H15, dan H08 mendapat garansi 8 tahun — mencakup perlindungan dari gelembung, korosi, dan perubahan warna akibat cacat produk. Garansi diterbitkan secara digital melalui sistem E-Warranty resmi Ginnva.'
   },
   {
     q: 'Apa perbedaan seri A70 dan H70?',
     a: 'A70 menggunakan teknologi Bi-silver Sputtering dengan TSER 61% (penolakan total energi matahari) dan garansi 10 tahun — cocok untuk kaca depan dengan performa penolakan panas tertinggi. H70 menggunakan Nano-Ceramic dengan TSER 47% dan garansi 8 tahun, ideal untuk kaca depan dengan nilai lebih terjangkau.'
   },
   {
-    q: 'Mengapa H30 dan H15 lebih gelap dari A70/H70?',
-    a: 'H30 (VLT 28%) dan H15 (VLT 16%) dirancang khusus untuk kaca samping dan belakang. Kaca di area ini umumnya dipasang film lebih gelap untuk meningkatkan privasi penumpang. Semakin rendah nilai VLT (Visible Light Transmittance), semakin gelap tampilan film dan semakin tinggi tingkat privasi yang didapat.'
+    q: 'Mengapa H30, H15, dan H08 lebih gelap dari A70/H70?',
+    a: 'H30 (VLT 28%), H15 (VLT 16%), dan H08 (VLT 8%) dirancang khusus untuk kaca samping dan belakang. Kaca di area ini umumnya dipasang film lebih gelap untuk meningkatkan privasi penumpang. Semakin rendah nilai VLT (Visible Light Transmittance), semakin gelap tampilan film dan semakin tinggi tingkat privasi yang didapat.'
   },
   {
     q: 'Apakah kaca film Ginnva aman untuk kaca depan?',

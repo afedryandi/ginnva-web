@@ -84,17 +84,18 @@ const SPEC_COLUMNS = [
   'Part',
   'Thickness (mil)',
   'VLT%\n(Visible Light Transmittance)',
-  'VLR%\n(Visible Light Reflectance)',
+  'IRR%\n(Infrared Rejection)',
   'UV Block%',
   'TSER%\n(Total Solar Energy Rejected)',
   'Warranty\n(Years)',
 ];
 
 const SPEC_ROWS = [
-  { label: 'A70', values: ['Depan', '2', '72', '11/11', '99', '61', '10'] },
-  { label: 'H70', values: ['Depan', '2', '72', '8/8', '99', '47', '8'] },
-  { label: 'H30', values: ['Samping/Belakang', '2', '28', '6/6', '99', '56', '8'] },
-  { label: 'H15', values: ['Samping/Belakang', '2', '16', '6/6', '99', '65', '8'] },
+  { label: 'A70', values: ['Depan', '2', '72', '93', '99', '61', '10'] },
+  { label: 'H70', values: ['Depan', '2', '72', '88', '99', '47', '8'] },
+  { label: 'H30', values: ['Samping/Belakang', '2', '28', '88', '99', '56', '8'] },
+  { label: 'H15', values: ['Samping/Belakang', '2', '16', '93', '99', '65', '8'] },
+  { label: 'H08', values: ['Samping/Belakang', '2', '8', '93', '99', '68', '8'] },
 ];
 
 // Sama persis dengan components/brand/BrandHonor.tsx — caption dibaca
