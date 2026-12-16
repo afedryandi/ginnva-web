@@ -12,7 +12,7 @@ const TOKEN_STORAGE_KEY = 'pricelist_kacafilm_token';
 // Pilihan produk per posisi -- HARUS persis sama dengan nama Produk di
 // tab "Harga" Google Sheets. Sesuaikan di sini kalau daftar berubah.
 const PRODUCT_OPTIONS: Record<'depan' | 'samping' | 'belakang' | 'sunroof', string[]> = {
-  depan: ['A70', 'H70', 'H30', 'H15'],
+  depan: ['A70', 'H70', 'H30'],
   samping: ['H70', 'H30', 'H15', 'H08'],
   belakang: ['H70', 'H30', 'H15', 'H08'],
   sunroof: ['A70', 'H30', 'H15', 'H08'],
