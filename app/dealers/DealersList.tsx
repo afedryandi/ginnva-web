@@ -83,42 +83,10 @@ export default function DealersList() {
       ? `https://www.google.com/maps?q=${selectedStore.latitude},${selectedStore.longitude}&output=embed`
       : null;
 
-  // Schema LocalBusiness per dealer — penting untuk muncul di Google
-  // Maps/local search dan membantu AI search memahami lokasi & jam buka
-  // tiap toko.
-  const dealersSchema = stores.length > 0 ? {
-    '@context': 'https://schema.org',
-    '@type': 'ItemList',
-    itemListElement: stores.map((store, idx) => ({
-      '@type': 'ListItem',
-      position: idx + 1,
-      item: {
-        '@type': 'AutomotiveBusiness',
-        name: store.name,
-        address: {
-          '@type': 'PostalAddress',
-          streetAddress: store.address,
-          addressLocality: store.city,
-          addressCountry: 'ID',
-        },
-        telephone: store.phone ?? undefined,
-        openingHoursSpecification: store.opening_hours_schema?.length ? store.opening_hours_schema : undefined,
-        ...(store.latitude && store.longitude
-          ? { geo: { '@type': 'GeoCoordinates', latitude: store.latitude, longitude: store.longitude } }
-          : {}),
-      },
-    })),
-  } : null;
+  // Skema LocalBusiness per dealer kini dirender di server (app/dealers/page.tsx dan lib/stores.ts), supaya ada di HTML pertama.
 
   return (
     <div className="grid gap-8 lg:grid-cols-12 lg:gap-12">
-      {dealersSchema && (
-        <script
-          type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(dealersSchema) }}
-        />
-      )}
-
       {/* Daftar dealer + pencarian */}
       <div className="lg:col-span-5">
         <label htmlFor="dealerSearch" className="block text-sm font-medium text-ink">

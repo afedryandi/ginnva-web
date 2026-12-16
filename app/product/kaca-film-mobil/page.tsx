@@ -7,6 +7,7 @@ import ProductSpecs from '@/components/product/ProductSpecs';
 import ProductGalleryDynamic from '@/components/product/ProductGalleryDynamic';
 import ProductFaq from '@/components/product/ProductFaq';
 import ProductSchema from '@/components/product/ProductSchema';
+import BreadcrumbSchema from '@/components/seo/BreadcrumbSchema';
 
 export const metadata: Metadata = {
   ...seoDefaults,
@@ -75,6 +76,7 @@ const faqItems = [
 export default function KacaFilmMobilPage() {
   return (
     <main data-page="product" data-nav="product">
+      <BreadcrumbSchema items={[{ name: 'Produk', path: '/product' }, { name: 'Kaca Film Mobil', path: '/product/kaca-film-mobil' }]} />
       <ProductSchema
         name="Kaca Film Mobil Ginnva"
         description="Kaca film mobil Ginnva dengan teknologi Bi-silver Sputtering dan Nano-Ceramic. Tolak panas hingga 61%, blokir UV 99%, garansi hingga 10 tahun."

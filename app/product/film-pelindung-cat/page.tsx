@@ -7,6 +7,7 @@ import ProductSpecs from '@/components/product/ProductSpecs';
 import ProductGalleryDynamic from '@/components/product/ProductGalleryDynamic';
 import ProductFaq from '@/components/product/ProductFaq';
 import ProductSchema from '@/components/product/ProductSchema';
+import BreadcrumbSchema from '@/components/seo/BreadcrumbSchema';
 
 export const metadata: Metadata = {
   ...seoDefaults,
@@ -75,6 +76,7 @@ const faqItems = [
 export default function FilmPerlindunganCatPage() {
   return (
     <main data-page="product" data-nav="product">
+      <BreadcrumbSchema items={[{ name: 'Produk', path: '/product' }, { name: 'PPF Film Pelindung Cat', path: '/product/film-pelindung-cat' }]} />
       <ProductSchema
         name="Paint Protection Film (PPF) Ginnva"
         description="PPF Ginnva berbasis 100% TPU 3rd Generation, self-healing, anti-yellowing, super hydrophobic. Proteksi cat kendaraan premium garansi hingga 8 tahun."

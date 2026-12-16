@@ -4,6 +4,7 @@ import { seoDefaults, canonical } from '@/config/seo';
 import ProductBanner from '@/components/product/ProductBanner';
 import ProductIntro from '@/components/product/ProductIntro';
 import ProductSchema from '@/components/product/ProductSchema';
+import BreadcrumbSchema from '@/components/seo/BreadcrumbSchema';
 
 // Produk ini BELUM DIJUAL (UI-nya sudah pakai comingSoon di ProductIntro
 // di bawah, tapi SEO title/description/structured data sebelumnya masih
@@ -33,6 +34,7 @@ export const metadata: Metadata = {
 export default function FilmKacaBangunanPage() {
   return (
     <main data-page="product" data-nav="product">
+      <BreadcrumbSchema items={[{ name: 'Produk', path: '/product' }, { name: 'Architectural Film', path: '/product/film-kaca-bangunan' }]} />
       <ProductSchema
         name="Film Kaca Bangunan Ginnva"
         description="Ginnva Architectural Film untuk gedung dan hunian sedang dalam persiapan dan belum tersedia untuk dibeli. Hubungi kami untuk info ketersediaan."

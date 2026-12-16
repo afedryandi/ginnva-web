@@ -4,6 +4,7 @@ import { seoDefaults, canonical } from '@/config/seo';
 import ProductBanner from '@/components/product/ProductBanner';
 import ProductIntro from '@/components/product/ProductIntro';
 import ProductSchema from '@/components/product/ProductSchema';
+import BreadcrumbSchema from '@/components/seo/BreadcrumbSchema';
 
 // Produk ini BELUM DIJUAL — title/description/structured data SENGAJA
 // menyatakan "segera hadir" secara eksplisit (bukan menyiratkan sudah
@@ -33,6 +34,7 @@ export const metadata: Metadata = {
 export default function FilmPengubahWarnaPage() {
   return (
     <main data-page="product" data-nav="product">
+      <BreadcrumbSchema items={[{ name: 'Produk', path: '/product' }, { name: 'Color Change Film', path: '/product/film-pengubah-warna' }]} />
       <ProductSchema
         name="Color Change Film Ginnva"
         description="Color Change Film Ginnva sedang dalam persiapan dan belum tersedia untuk dibeli. Matte, satin, dan ultra-gloss — hubungi kami untuk info ketersediaan."

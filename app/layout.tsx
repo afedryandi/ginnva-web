@@ -9,6 +9,7 @@ import GoogleAnalytics from '@/components/analytics/GoogleAnalytics';
 import TrackingInit from '@/components/analytics/TrackingInit';
 import { GoogleTagManager, GoogleTagManagerNoScript } from '@/components/analytics/GoogleTagManager';
 import { Analytics } from '@vercel/analytics/next';
+import JsonLd from '@/components/seo/JsonLd';
 
 // Situs hanya punya tema terang: theme-color mengikuti latar halaman (var(--white)) supaya bilah alamat HP menyatu, dan color-scheme menjaga
 // kolom isian dan bilah gulir asli browser tetap terang walau HP berada di mode gelap.
@@ -64,7 +65,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             __html: JSON.stringify({
               '@context': 'https://schema.org',
               '@type': 'Organization',
+              '@id': `${SITE_URL}/#organization`,
               name: 'PT Ginnva Shield Indonesia',
+              alternateName: ['Ginnva', 'Ginnva Shield Indonesia', 'Ginnva Indonesia'],
               url: SITE_URL,
               logo: `${SITE_URL}/image/ginnva-logo-red.webp`,
               sameAs: [
@@ -79,6 +82,19 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
                 availableLanguage: 'Indonesian',
               },
             }),
+          }}
+        />
+        {/* Schema markup WebSite: nama pendek "Ginnva" untuk hasil pencarian merek */}
+        <JsonLd
+          data={{
+            '@context': 'https://schema.org',
+            '@type': 'WebSite',
+            '@id': `${SITE_URL}/#website`,
+            url: SITE_URL,
+            name: 'Ginnva',
+            alternateName: ['Ginnva Shield Indonesia', 'ginnva.id'],
+            inLanguage: 'id-ID',
+            publisher: { '@id': `${SITE_URL}/#organization` },
           }}
         />
         <GoogleAnalytics />

@@ -1,5 +1,6 @@
 import { MetadataRoute } from 'next';
 import { SITE_URL } from '@/config/seo';
+import { getStores, ownStoreCities } from '@/lib/stores';
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || 'https://api.ginnva.id';
 
@@ -40,6 +41,14 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: `${SITE_URL}/privacy`, lastModified: new Date(), changeFrequency: 'yearly', priority: 0.2 },
   ];
 
+  // Halaman lokal per kota (dibuat otomatis dari data toko).
+  const cityPages: MetadataRoute.Sitemap = ownStoreCities(await getStores()).map((c) => ({
+    url: `${SITE_URL}/dealers/${c.slug}`,
+    lastModified: new Date(),
+    changeFrequency: 'monthly',
+    priority: 0.7,
+  }));
+
   const slugs = await getNewsSlugs();
   const newsPages: MetadataRoute.Sitemap = slugs.map((slug) => ({
     url: `${SITE_URL}/news/${slug}`,
@@ -48,5 +57,5 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     priority: 0.6,
   }));
 
-  return [...staticPages, ...newsPages];
+  return [...staticPages, ...cityPages, ...newsPages];
 }

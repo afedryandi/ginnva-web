@@ -20,6 +20,9 @@ const DESC = 'Distributor resmi dan perwakilan eksklusif Ginnva di Indonesia —
 export const metadata: Metadata = {
   ...seoDefaults,
   ...canonical('/kaca-film'),
+  // Landing page iklan (Meta Ads): isinya mirip halaman /product/*, jadi tidak diindeks Google agar tidak berebut keyword dengan halaman produk
+  // utama. Iklan tidak terpengaruh. Tautan di dalamnya tetap diikuti.
+  robots: { index: false, follow: true },
   title: TITLE,
   description: DESC,
   openGraph: {
