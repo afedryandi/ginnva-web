@@ -183,7 +183,8 @@ export default function Calculator() {
     ])
       .then(([brandList, prices]) => {
         if (cancelled) return;
-        setBrands(brandList);
+        // Nama dipaksa string: bila API mengirim angka (mis. model "320"), pencarian .toLowerCase() di Combobox crash.
+        setBrands(brandList.map(String));
         setHargaMap(prices);
       })
       .catch((err: Error & { status?: number }) => {
@@ -226,7 +227,7 @@ export default function Calculator() {
 
     apiFetch<string[]>(`/models?brand=${encodeURIComponent(merek)}`, token)
       .then((list) => {
-        if (!cancelled) setTipeList(list);
+        if (!cancelled) setTipeList(list.map(String));
       })
       .catch((err: Error & { status?: number }) => {
         if (cancelled) return;
