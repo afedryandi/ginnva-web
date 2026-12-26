@@ -57,6 +57,19 @@ const nextConfig = {
   // tanpa CSP sama sekali, dan connect-src/img-src/frame-src dibatasi
   // cuma ke origin yang benar-benar dipakai (backend, GA, Google Maps
   // embed, Sentry).
+  // Alamat produk lama (/product?id=…) yang masih diingat Google. Nomornya mengikuti config/site.ts.
+  // /product tanpa id (atau id lain) tetap ditangani app/product/page.tsx.
+  async redirects() {
+    const products = { 1: 'kaca-film-mobil', 2: 'film-pelindung-cat', 3: 'film-pengubah-warna', 4: 'film-kaca-bangunan' };
+
+    return Object.entries(products).map(([id, slug]) => ({
+      source: '/product',
+      has: [{ type: /** @type {'query'} */ ('query'), key: 'id', value: id }],
+      destination: `/product/${slug}`,
+      permanent: true,
+    }));
+  },
+
   async headers() {
     // 'unsafe-eval' CUMA di development — React pakai eval() untuk hot
     // reload/debugging di `next dev`, tapi "React will never use eval()
