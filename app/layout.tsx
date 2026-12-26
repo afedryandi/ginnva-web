@@ -27,6 +27,10 @@ export const metadata: Metadata = {
     template: `%s — ${SITE_NAME}`,
   },
   description: SITE_DESCRIPTION,
+  // Verifikasi domain untuk Meta Business (Facebook); tampil sebagai <meta name="facebook-domain-verification"> di semua halaman.
+  verification: {
+    other: { 'facebook-domain-verification': 'qwo79iqm7wxb4r8y0lr3bpwc22tcvj' },
+  },
   keywords: [
     'PPF Indonesia', 'Paint Protection Film', 'kaca film mobil', 'Ginnva',
     'film pelindung cat', 'window film otomotif', 'pelindung cat kendaraan',
