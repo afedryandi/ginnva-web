@@ -60,14 +60,17 @@ const nextConfig = {
   // Alamat produk lama (/product?id=…) yang masih diingat Google. Nomornya mengikuti config/site.ts.
   // /product tanpa id (atau id lain) tetap ditangani app/product/page.tsx.
   async redirects() {
+    // Price list kaca film digabung dengan PPF di /price (2026-12-28).
+    const gabungan = { source: '/pricelist-kacafilm', destination: '/price', permanent: true };
+
     const products = { 1: 'kaca-film-mobil', 2: 'film-pelindung-cat', 3: 'film-pengubah-warna', 4: 'film-kaca-bangunan' };
 
-    return Object.entries(products).map(([id, slug]) => ({
+    return [gabungan, ...Object.entries(products).map(([id, slug]) => ({
       source: '/product',
       has: [{ type: /** @type {'query'} */ ('query'), key: 'id', value: id }],
       destination: `/product/${slug}`,
       permanent: true,
-    }));
+    }))];
   },
 
   async headers() {
@@ -118,7 +121,7 @@ const nextConfig = {
       // (app/giias/GiiasForm.tsx) buat submit lead ke Google Sheet lewat
       // Apps Script Web App — googleusercontent.com adalah domain redirect
       // tempat Apps Script benar-benar mengembalikan response-nya.
-      // api-dev.ginnva.id -- khusus dipakai app/pricelist-kacafilm (backend
+      // api-dev.ginnva.id -- khusus dipakai app/price (backend
       // sementara masih di server dev, BUKAN NEXT_PUBLIC_API_URL yang
       // dipakai halaman lain di situs ini; login halaman itu sendiri pakai
       // username/password 1 akun bersama, BUKAN Google OAuth lagi).
