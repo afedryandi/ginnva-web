@@ -1,13 +1,8 @@
 'use client';
 
 import React, { useEffect, useMemo, useState, useCallback } from 'react';
-import { Check, ChevronDown, Loader2 } from 'lucide-react';
-
-// Backend production (api.ginnva.id), sama seperti halaman lain di situs ini.
-// Sebelumnya menunjuk ke server DEV (api-dev.ginnva.id), yang ikut mati saat server lama berhenti (2026-11-21).
-const API_BASE = `${process.env.NEXT_PUBLIC_API_URL || 'https://api.ginnva.id'}/api/pricelist`;
-
-const TOKEN_STORAGE_KEY = 'pricelist_kacafilm_token';
+import { Check, Loader2 } from 'lucide-react';
+import { apiFetch, rupiah, Field, ErrorBox, Row, Combobox, INPUT, BTN_PRIMARY, BTN_OUTLINE } from './ui';
 
 // Pilihan produk per posisi -- HARUS persis sama dengan nama Produk di
 // tab "Harga" Google Sheets. Sesuaikan di sini kalau daftar berubah.
@@ -48,39 +43,7 @@ const POSISI_LABEL: Record<Posisi, string> = {
   sunroof: 'Sun Roof',
 };
 
-function rupiah(n: number): string {
-  return 'Rp' + Math.round(n).toLocaleString('id-ID');
-}
-
-async function apiFetch<T>(path: string, token: string | null, init?: RequestInit): Promise<T> {
-  const res = await fetch(`${API_BASE}${path}`, {
-    ...init,
-    headers: {
-      'Content-Type': 'application/json',
-      ...(token ? { Authorization: `Bearer ${token}` } : {}),
-      ...(init?.headers || {}),
-    },
-  });
-
-  const body = await res.json().catch(() => null);
-
-  if (!res.ok || !body?.success) {
-    const message = body?.message || `Gagal memuat data (${res.status}).`;
-    const err = new Error(message) as Error & { status?: number };
-    err.status = res.status;
-    throw err;
-  }
-
-  return body.data as T;
-}
-
-export default function Calculator() {
-  const [token, setToken] = useState<string | null>(null);
-  const [authChecked, setAuthChecked] = useState(false);
-  const [authError, setAuthError] = useState<string | null>(null);
-  const [loginForm, setLoginForm] = useState({ username: '', password: '' });
-  const [loggingIn, setLoggingIn] = useState(false);
-
+export default function KacaFilm({ token, onExpired }: { token: string; onExpired: () => void }) {
   const [brands, setBrands] = useState<string[]>([]);
   const [hargaMap, setHargaMap] = useState<Record<string, number>>({});
   const [dataError, setDataError] = useState<string | null>(null);
@@ -108,76 +71,9 @@ export default function Calculator() {
   const [invoiceResult, setInvoiceResult] = useState<{ nomor: string; total: number; booking?: string; pelanggan?: string } | null>(null);
   const [invoiceError, setInvoiceError] = useState<string | null>(null);
 
-  // ---- Restore sesi dari localStorage (tahan reload, tetap ikut expiry 8 jam sisi server) ----
-  useEffect(() => {
-    try {
-      const saved = window.localStorage.getItem(TOKEN_STORAGE_KEY);
-      // eslint-disable-next-line react-hooks/set-state-in-effect -- sinkronisasi dengan localStorage / fetch / reset pilihan turunan
-      if (saved) setToken(saved);
-    } catch {
-      // localStorage bisa gagal (private mode dll) -- login ulang saja, bukan error fatal.
-    }
-    setAuthChecked(true);
-  }, []);
-
-  const handleLogout = useCallback(() => {
-    setToken(null);
-    try {
-      window.localStorage.removeItem(TOKEN_STORAGE_KEY);
-    } catch {
-      // diamkan, lihat catatan di atas
-    }
-  }, []);
-
-  const handleLoginSubmit = useCallback(
-    async (e: React.FormEvent) => {
-      e.preventDefault();
-      setAuthError(null);
-      setLoggingIn(true);
-      try {
-        const res = await fetch(`${API_BASE}/login`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(loginForm),
-        });
-        const body = await res.json().catch(() => null);
-
-        if (!res.ok || !body?.success) {
-          if (res.status === 401) {
-            // Backend PricelistController::login() balas 401 kalau
-            // username/password tidak cocok dgn akun bersama di .env.
-            setAuthError(body?.message || 'Username atau password salah.');
-          } else if (res.status === 422) {
-            setAuthError('Username dan password wajib diisi.');
-          } else {
-            // Status lain (404/500/dll) berarti ada masalah di server --
-            // jangan tampilkan teks mentah dari server (mis. pesan
-            // routing Laravel), itu membingungkan utk sales.
-            setAuthError('Server sedang bermasalah, coba beberapa saat lagi. Kalau masih gagal, hubungi admin Ginnva.');
-          }
-          return;
-        }
-
-        setToken(body.token);
-        try {
-          window.localStorage.setItem(TOKEN_STORAGE_KEY, body.token);
-        } catch {
-          // sesi tetap jalan di memori walau tidak bisa disimpan
-        }
-      } catch {
-        setAuthError('Tidak bisa terhubung ke server. Coba lagi.');
-      } finally {
-        setLoggingIn(false);
-      }
-    },
-    [loginForm],
-  );
-
   // ---- Muat data awal (merek + harga) begitu sudah login ----
   useEffect(() => {
-    if (!token) return;
-
-    let cancelled = false;
+        let cancelled = false;
     // eslint-disable-next-line react-hooks/set-state-in-effect -- sinkronisasi dengan localStorage / fetch / reset pilihan turunan
     setDataLoading(true);
     setDataError(null);
@@ -195,8 +91,7 @@ export default function Calculator() {
       .catch((err: Error & { status?: number }) => {
         if (cancelled) return;
         if (err.status === 401) {
-          handleLogout();
-          setAuthError('Sesi Anda sudah berakhir, silakan login ulang.');
+          onExpired();
           return;
         }
         setDataError(err.message);
@@ -208,7 +103,7 @@ export default function Calculator() {
     return () => {
       cancelled = true;
     };
-  }, [token, handleLogout]);
+  }, [token, onExpired]);
 
   // ---- Muat tipe mobil begitu merek berganti ----
   useEffect(() => {
@@ -225,7 +120,7 @@ export default function Calculator() {
     // tentu cocok merek manapun) -- cuma jalan begitu teksnya benar-benar
     // sama persis dengan salah satu opsi di `brands` (baik dipilih dari
     // datalist maupun diketik lengkap manual).
-    if (!merek || !token || !brands.includes(merek)) return;
+    if (!merek || !brands.includes(merek)) return;
 
     let cancelled = false;
     setTipeLoading(true);
@@ -237,8 +132,7 @@ export default function Calculator() {
       .catch((err: Error & { status?: number }) => {
         if (cancelled) return;
         if (err.status === 401) {
-          handleLogout();
-          setAuthError('Sesi Anda sudah berakhir, silakan login ulang.');
+          onExpired();
           return;
         }
         setDataError(err.message);
@@ -250,7 +144,7 @@ export default function Calculator() {
     return () => {
       cancelled = true;
     };
-  }, [merek, token, handleLogout, brands]);
+  }, [merek, token, onExpired, brands]);
 
   // ---- Muat SQM mobil begitu tipe berganti ----
   useEffect(() => {
@@ -258,7 +152,7 @@ export default function Calculator() {
     setCarSqm(null);
     setProduk({ depan: '', samping: '', belakang: '', sunroof: '' });
 
-    if (!merek || !tipe || !token || !tipeList.includes(tipe)) return;
+    if (!merek || !tipe || !tipeList.includes(tipe)) return;
 
     let cancelled = false;
     setCarLoading(true);
@@ -270,8 +164,7 @@ export default function Calculator() {
       .catch((err: Error & { status?: number }) => {
         if (cancelled) return;
         if (err.status === 401) {
-          handleLogout();
-          setAuthError('Sesi Anda sudah berakhir, silakan login ulang.');
+          onExpired();
           return;
         }
         setDataError(err.message);
@@ -283,7 +176,7 @@ export default function Calculator() {
     return () => {
       cancelled = true;
     };
-  }, [merek, tipe, token, handleLogout, tipeList]);
+  }, [merek, tipe, token, onExpired, tipeList]);
 
   // "45x85x2 + 63x45x2" -> ["45 × 85 cm (2)", "63 × 45 cm (2)"]. Teks lain (mis. "FS") tampil apa adanya.
   const ukuranFor = (posisi: Posisi): string[] => {
@@ -348,7 +241,7 @@ export default function Calculator() {
 
   // Kirim pilihan ke server: luas dan harga dihitung ulang di sana, lalu invoice draf muncul di menu Invoice admin panel.
   const handleSendInvoice = async () => {
-    if (!token || sendingInvoice) return;
+    if (sendingInvoice) return;
 
     if (subtotal <= 0) {
       setInvoiceError('Pilih mobil dan produk dulu sampai harga muncul.');
@@ -369,8 +262,7 @@ export default function Calculator() {
       const e = err as Error & { status?: number };
 
       if (e.status === 401) {
-        handleLogout();
-        setAuthError('Sesi Anda sudah berakhir, silakan login ulang.');
+        onExpired();
       } else {
         setInvoiceError(e.message);
       }
@@ -379,65 +271,8 @@ export default function Calculator() {
     }
   };
 
-  // ---- Belum siap cek sesi (hindari flash tombol login) ----
-  if (!authChecked) {
-    return (
-      <Shell>
-        <p role="status" className="m-0 text-base text-muted">Memuat…</p>
-      </Shell>
-    );
-  }
-
-  // ---- Belum login ----
-  if (!token) {
-    return (
-      <Shell>
-        <Heading />
-        <form onSubmit={handleLoginSubmit} className="mt-6">
-          <Field id="pl-username" label="Username">
-            <input
-              id="pl-username"
-              type="text"
-              autoComplete="username"
-              required
-              className={INPUT}
-              value={loginForm.username}
-              onChange={(e) => setLoginForm((prev) => ({ ...prev, username: e.target.value }))}
-            />
-          </Field>
-
-          <Field id="pl-password" label="Password" className="mt-4">
-            <input
-              id="pl-password"
-              type="password"
-              autoComplete="current-password"
-              required
-              className={INPUT}
-              value={loginForm.password}
-              onChange={(e) => setLoginForm((prev) => ({ ...prev, password: e.target.value }))}
-            />
-          </Field>
-
-          <button type="submit" disabled={loggingIn} className={`${BTN_PRIMARY} mt-6`}>
-            {loggingIn ? <Loader2 className="size-5 animate-spin" strokeWidth={1.8} aria-hidden="true" /> : null}
-            {loggingIn ? 'Memproses…' : 'Login'}
-          </button>
-        </form>
-
-        {authError ? <ErrorBox>{authError}</ErrorBox> : null}
-      </Shell>
-    );
-  }
-
   return (
-    <Shell>
-      <div className="flex items-start justify-between gap-4">
-        <Heading />
-        <button type="button" onClick={handleLogout} className={`shrink-0 cursor-pointer border-0 bg-transparent p-1 text-sm text-muted underline underline-offset-4 [font:inherit] hover:text-ink ${FOCUS_RING}`}>
-          Keluar
-        </button>
-      </div>
-
+    <>
       {dataError ? <ErrorBox>{dataError}</ErrorBox> : null}
       {dataLoading ? <p role="status" className="m-0 mt-6 text-base text-muted">Memuat data…</p> : null}
 
@@ -566,172 +401,6 @@ export default function Calculator() {
           </div>
         </>
       ) : null}
-    </Shell>
-  );
-}
-
-// ---- Gaya bersama ----
-const FOCUS_RING = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent';
-const INPUT = `block h-12 w-full rounded-lg border border-ink/25 bg-white px-3.5 text-base text-ink placeholder:text-muted-2 focus:border-ink disabled:cursor-not-allowed disabled:bg-alt disabled:text-muted-2 ${FOCUS_RING}`;
-const BTN_PRIMARY = `inline-flex h-12 w-full cursor-pointer items-center justify-center gap-2 rounded-full border-0 bg-accent px-6 text-base font-semibold text-white transition-colors [font:inherit] hover:bg-accent/90 disabled:cursor-not-allowed disabled:opacity-60 ${FOCUS_RING}`;
-const BTN_OUTLINE = `inline-flex h-12 w-full cursor-pointer items-center justify-center rounded-full border border-ink/25 bg-white px-6 text-base font-semibold text-ink transition-colors [font:inherit] hover:border-ink ${FOCUS_RING}`;
-
-function Heading() {
-  return (
-    <div>
-      <h1 className="m-0 text-2xl font-bold leading-tight tracking-[-0.02em] text-ink">Price List Kaca Film</h1>
-    </div>
-  );
-}
-
-function Field({ id, label, className = '', children }: { id: string; label: string; className?: string; children: React.ReactNode }) {
-  return (
-    <div className={className}>
-      <label htmlFor={id} className="mb-2 block text-sm font-medium text-ink">
-        {label}
-      </label>
-      {children}
-    </div>
-  );
-}
-
-function ErrorBox({ children }: { children: React.ReactNode }) {
-  return (
-    <div role="alert" className="mb-4 mt-5 rounded-xl border border-red-200 bg-red-50 px-4 py-3.5 text-sm leading-relaxed text-red-800">
-      {children}
-    </div>
-  );
-}
-
-function Row({ label, value, total }: { label: string; value: string; total?: boolean }) {
-  return (
-    <div className={`flex items-baseline justify-between gap-4 ${total ? 'mt-2 border-t-2 border-ink pt-3' : 'py-1.5'}`}>
-      <dt className={total ? 'text-lg font-bold text-ink' : 'text-base text-muted'}>{label}</dt>
-      <dd className={`m-0 tabular-nums ${total ? 'text-2xl font-bold text-ink' : 'text-base text-ink/85'}`}>{value}</dd>
-    </div>
-  );
-}
-
-// Combobox (input ketik-cari + dropdown) menggantikan <input list=datalist> --
-// datalist di iOS Safari tidak menampilkan panah/daftar saat diketuk (cuma
-// saran sempit setelah mengetik), jadi merek/tipe tidak kelihatan bisa
-// dipilih. Ini tampil seperti <select> (panah, daftar tap-able) tapi tetap
-// bisa difilter dengan mengetik. Font input 16px supaya iOS tidak auto-zoom.
-// Papan ketik: panah atas/bawah memindah sorotan, Enter memilih, Esc menutup.
-function Combobox({
-  id,
-  value,
-  options,
-  onChange,
-  placeholder,
-  disabled,
-}: {
-  id: string;
-  value: string;
-  options: string[];
-  onChange: (v: string) => void;
-  placeholder?: string;
-  disabled?: boolean;
-}) {
-  const [open, setOpen] = useState(false);
-  const [query, setQuery] = useState('');
-  const [active, setActive] = useState(0);
-  const wrapRef = React.useRef<HTMLDivElement>(null);
-  const listId = `${id}-list`;
-
-  useEffect(() => {
-    if (!open) return;
-    const close = (e: Event) => {
-      if (wrapRef.current && !wrapRef.current.contains(e.target as Node)) setOpen(false);
-    };
-    document.addEventListener('mousedown', close);
-    document.addEventListener('touchstart', close);
-    return () => {
-      document.removeEventListener('mousedown', close);
-      document.removeEventListener('touchstart', close);
-    };
-  }, [open]);
-
-  const q = query.trim().toLowerCase();
-  const filtered = q ? options.filter((o) => o.toLowerCase().includes(q)) : options;
-
-  const choose = (o: string) => {
-    onChange(o);
-    setOpen(false);
-  };
-
-  const onKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
-    if (e.key === 'ArrowDown') {
-      e.preventDefault();
-      setOpen(true);
-      setActive((i) => Math.min(filtered.length - 1, i + 1));
-    } else if (e.key === 'ArrowUp') {
-      e.preventDefault();
-      setActive((i) => Math.max(0, i - 1));
-    } else if (e.key === 'Enter' && open && filtered[active]) {
-      e.preventDefault();
-      choose(filtered[active]);
-    } else if (e.key === 'Escape') {
-      setOpen(false);
-    }
-  };
-
-  return (
-    <div ref={wrapRef} className="relative">
-      <input
-        id={id}
-        type="text"
-        role="combobox"
-        aria-expanded={open}
-        aria-controls={listId}
-        aria-autocomplete="list"
-        className={`${INPUT} pr-10`}
-        value={open ? query : value}
-        placeholder={placeholder}
-        disabled={disabled}
-        autoComplete="off"
-        autoCorrect="off"
-        autoCapitalize="off"
-        spellCheck={false}
-        onFocus={() => { setQuery(''); setActive(0); setOpen(true); }}
-        onChange={(e) => { setQuery(e.target.value); setActive(0); setOpen(true); }}
-        onKeyDown={onKeyDown}
-      />
-      <ChevronDown className="pointer-events-none absolute right-3.5 top-1/2 size-5 -translate-y-1/2 text-muted" strokeWidth={1.8} aria-hidden="true" />
-      {open && !disabled ? (
-        <ul
-          id={listId}
-          role="listbox"
-          data-lenis-prevent
-          className="absolute inset-x-0 top-full z-20 m-0 mt-1 max-h-60 list-none overflow-y-auto overscroll-contain rounded-lg border border-ink/20 bg-white p-0"
-        >
-          {filtered.length === 0 ? <li className="px-3.5 py-3 text-sm text-muted">Tidak ditemukan</li> : null}
-          {filtered.map((o, i) => (
-            <li
-              key={o}
-              role="option"
-              aria-selected={o === value}
-              onMouseDown={(e) => {
-                e.preventDefault();
-                choose(o);
-              }}
-              onMouseEnter={() => setActive(i)}
-              className={`m-0 cursor-pointer border-b border-line px-3.5 py-3 text-base text-ink last:border-b-0 ${i === active ? 'bg-alt' : 'bg-white'} ${o === value ? 'font-semibold' : ''}`}
-            >
-              {o}
-            </li>
-          ))}
-        </ul>
-      ) : null}
-    </div>
-  );
-}
-
-// Halaman alat internal tanpa header/footer situs: kartu tunggal di tengah, lebar mengikuti ponsel karena dipakai sales di lapangan.
-function Shell({ children }: { children: React.ReactNode }) {
-  return (
-    <main className="min-h-screen bg-alt px-4 pb-16 pt-6 sm:pt-12">
-      <div className="mx-auto max-w-md rounded-xl border border-line bg-white p-5 sm:p-7">{children}</div>
-    </main>
+    </>
   );
 }
