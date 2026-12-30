@@ -7,6 +7,9 @@ import { API_BASE, apiFetch, rupiah, Field, ErrorBox, Row, Combobox, INPUT, BTN_
 type PpfData = {
   sizes: { key: string; label: string }[];
   products: { id: number; name: string; prices: Record<string, number | null> }[];
+  // Opsional: API versi lama belum mengirimnya, dan pilihan Per Part tidak ditampilkan.
+  parts?: { key: string; name: string; percent: number }[];
+  part_multiplier?: number;
 };
 
 type Vehicle = { brand: string; model: string; variant: string | null; size_category: string | null };
@@ -22,6 +25,8 @@ export default function Ppf({ token, onExpired }: { token: string; onExpired: ()
   const [tipe, setTipe] = useState('');
   const [ukuran, setUkuran] = useState('');
   const [produkId, setProdukId] = useState('');
+  const [perPart, setPerPart] = useState(false);
+  const [dipilih, setDipilih] = useState<string[]>([]);
   const [diskon, setDiskon] = useState(0);
   const [bookingNumber, setBookingNumber] = useState('');
 
@@ -61,25 +66,39 @@ export default function Ppf({ token, onExpired }: { token: string; onExpired: ()
     setMerek(value);
     setTipe('');
     setUkuran('');
+    setDipilih([]);
   };
 
   const pilihTipe = (value: string) => {
     setTipe(value);
+    setDipilih([]);
     const size = models.find((v) => vehicleName(v) === value)?.size_category;
     setUkuran(size && data?.sizes.some((s) => s.key === size) ? size : '');
   };
 
   const tanpaUkuran = tipe !== '' && ukuran === '';
   const produk = data?.products.find((p) => String(p.id) === produkId);
-  const harga = produk && ukuran ? produk.prices[ukuran] ?? 0 : 0;
+  const hargaFull = produk && ukuran ? produk.prices[ukuran] ?? 0 : 0;
+  // Rumus yang sama dengan server (server tetap menghitung ulang saat invoice dibuat). Total semua part memang boleh melebihi Full Body.
+  const daftarPart = (data?.parts ?? []).map((p) => ({ ...p, harga: Math.round((hargaFull * (data?.part_multiplier ?? 0) * p.percent) / 100) }));
+  const harga = perPart ? daftarPart.filter((p) => dipilih.includes(p.key)).reduce((jumlah, p) => jumlah + p.harga, 0) : hargaFull;
   const diskonRupiah = Math.round((harga * diskon) / 100);
   const total = harga - diskonRupiah;
+
+  const pilihPemasangan = (part: boolean) => {
+    setPerPart(part);
+    setDipilih([]);
+  };
+
+  const centang = (key: string) => setDipilih((lama) => (lama.includes(key) ? lama.filter((k) => k !== key) : [...lama, key]));
 
   const reset = () => {
     setMerek('');
     setTipe('');
     setUkuran('');
     setProdukId('');
+    setPerPart(false);
+    setDipilih([]);
     setDiskon(0);
     setBookingNumber('');
     setResult(null);
@@ -90,7 +109,7 @@ export default function Ppf({ token, onExpired }: { token: string; onExpired: ()
     if (sending) return;
 
     if (harga <= 0) {
-      setSendError('Pilih mobil dan produk dulu sampai harga muncul.');
+      setSendError(perPart ? 'Pilih mobil, produk, dan minimal satu part sampai harga muncul.' : 'Pilih mobil dan produk dulu sampai harga muncul.');
       return;
     }
 
@@ -104,6 +123,7 @@ export default function Ppf({ token, onExpired }: { token: string; onExpired: ()
         body: JSON.stringify({
           film_product_id: Number(produkId),
           vehicle_size: ukuran,
+          parts: perPart ? dipilih : undefined,
           brand: tipe ? merek : undefined,
           tipe: tipe || undefined,
           diskon,
@@ -140,6 +160,34 @@ export default function Ppf({ token, onExpired }: { token: string; onExpired: ()
           </select>
         </Field>
       </div>
+
+      {data.parts?.length ? (
+        <fieldset className="m-0 mt-5 border-0 p-0">
+          <legend className="mb-2 p-0 text-sm font-medium text-ink">Pemasangan</legend>
+          <div className="flex flex-wrap gap-x-6 gap-y-2">
+            {[false, true].map((part) => (
+              <label key={String(part)} className="flex min-h-11 cursor-pointer items-center gap-2 text-base text-ink">
+                <input type="radio" name="ppf-pemasangan" className="size-5 accent-accent" checked={perPart === part} onChange={() => pilihPemasangan(part)} />
+                {part ? 'Per Part' : 'Full Body'}
+              </label>
+            ))}
+          </div>
+
+          {perPart ? (
+            <ul className="m-0 mt-2 list-none divide-y divide-line border-y border-line p-0">
+              {daftarPart.map((p) => (
+                <li key={p.key}>
+                  <label className="flex min-h-11 cursor-pointer items-center gap-3 py-2 text-base text-ink">
+                    <input type="checkbox" className="size-5 shrink-0 accent-accent" checked={dipilih.includes(p.key)} onChange={() => centang(p.key)} />
+                    <span className="flex-1">{p.name}</span>
+                    <span className="shrink-0 tabular-nums">{p.harga > 0 ? rupiah(p.harga) : '-'}</span>
+                  </label>
+                </li>
+              ))}
+            </ul>
+          ) : null}
+        </fieldset>
+      ) : null}
 
       {tanpaUkuran ? <p className="m-0 mt-3 text-sm text-muted">Ukuran mobil ini belum diisi. Lengkapi di admin panel, menu Kendaraan.</p> : null}
       {produk && ukuran && !produk.prices[ukuran] ? <p className="m-0 mt-3 text-sm text-muted">Harga untuk ukuran ini belum diisi.</p> : null}
