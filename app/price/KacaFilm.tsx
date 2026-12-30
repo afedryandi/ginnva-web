@@ -27,11 +27,8 @@ type CarSqm = {
   sqmSamping: number;
   sqmBelakang: number;
   sqmSunroof: number;
-  // Ukuran potong (cm), teks "PxLxJumlah + ...". Kosong/tidak ada kalau belum diisi.
-  ukuranDepan?: string;
-  ukuranSamping?: string;
-  ukuranBelakang?: string;
-  ukuranSunroof?: string;
+  // Tipe gabungan (mis. J5): kaca depan produk tertentu punya ukuran sendiri.
+  depanVarian?: Record<string, { sqmDepan: number }>;
 };
 
 type Posisi = 'depan' | 'samping' | 'belakang' | 'sunroof';
@@ -178,32 +175,17 @@ export default function KacaFilm({ token, onExpired }: { token: string; onExpire
     };
   }, [merek, tipe, token, onExpired, tipeList]);
 
-  // "45x85x2 + 63x45x2" -> ["45 × 85 cm (2)", "63 × 45 cm (2)"]. Teks lain (mis. "FS") tampil apa adanya.
-  const ukuranFor = (posisi: Posisi): string[] => {
-    const teks = {
-      depan: carSqm?.ukuranDepan,
-      samping: carSqm?.ukuranSamping,
-      belakang: carSqm?.ukuranBelakang,
-      sunroof: carSqm?.ukuranSunroof,
-    }[posisi];
-    if (!teks) return [];
-    return teks.split('+').map((potongan) => {
-      const [p, l, jumlah] = potongan.trim().split(/\s*[x*×]\s*/i);
-      return l ? `${p} × ${l} cm${jumlah ? ` (${jumlah})` : ''}` : potongan.trim();
-    });
-  };
-
   const sqmFor = useCallback(
     (posisi: Posisi): number => {
       if (!carSqm) return 0;
       return {
-        depan: carSqm.sqmDepan,
+        depan: carSqm.depanVarian?.[produk.depan]?.sqmDepan ?? carSqm.sqmDepan,
         samping: carSqm.sqmSamping,
         belakang: carSqm.sqmBelakang,
         sunroof: carSqm.sqmSunroof,
       }[posisi];
     },
-    [carSqm],
+    [carSqm, produk.depan],
   );
 
   const hargaPerPosisi = useMemo(() => {
@@ -303,15 +285,7 @@ export default function KacaFilm({ token, onExpired }: { token: string; onExpire
               <div key={posisi} className="border-b border-line py-4">
                 <label htmlFor={`pl-${posisi}`} className="mb-2 block text-sm font-medium text-ink">
                   {POSISI_LABEL[posisi]}
-                  {sqmFor(posisi) > 0 ? <span className="ml-2 font-normal text-muted tabular-nums">{sqmFor(posisi).toLocaleString('id-ID', { maximumFractionDigits: 2 })} m²</span> : null}
                 </label>
-                {sqmFor(posisi) > 0 && ukuranFor(posisi).length > 0 ? (
-                  <ul className="m-0 mb-2 flex list-none flex-wrap gap-x-4 gap-y-1 p-0 text-sm text-muted tabular-nums">
-                    {ukuranFor(posisi).map((ukuran, i) => (
-                      <li key={i}>{ukuran}</li>
-                    ))}
-                  </ul>
-                ) : null}
                 <div className="flex items-center gap-3">
                   <select
                     id={`pl-${posisi}`}
